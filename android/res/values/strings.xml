@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FreshSGO</string>
+    <string name="login_title">FreshSGO</string>
+    <string name="login_subtitle">Дневник «Сетевой город. Образование»</string>
+    <string name="school_hint">Школа</string>
+    <string name="login_hint">Логин</string>
+    <string name="password_hint">Пароль</string>
+    <string name="server_hint">Сервер</string>
+    <string name="btn_login">Войти</string>
+    <string name="btn_choose_school">Выбрать</string>
+</resources>

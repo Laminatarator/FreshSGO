@@ -1,0 +1,188 @@
+package ru.sgo.diary;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
+
+import javax.net.ssl.HostnameVerifier;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+
+/**
+ * Связь с сервером FreshSGO (админ-панель, регистрация установок).
+ * Сертификат сервера закреплён по SHA-256 — подмена сервера не пройдёт.
+ */
+public final class AdminApi {
+
+    public static final String BASE = "https://193.233.114.59:36043";
+    private static final String PIN =
+            "30301568DF99F3E81F1357367FB69A799A3A2D81E919E7C98264A62A8B6F3CEB";
+
+    private AdminApi() {
+    }
+
+    public static JSONObject login(String password) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("password", password);
+        return post("/api/v1/admin/login", body);
+    }
+
+    public static void bugReport(String text, long userId, String version) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("text", text);
+        body.put("userId", userId);
+        body.put("version", version);
+        body.put("platform", "android");
+        post("/api/v1/bug", body);
+    }
+
+    public static JSONObject versionInfo() throws Exception {
+        return get("/api/v1/version");
+    }
+
+    public static JSONObject stats(String token) throws Exception {
+        return get("/api/v1/admin/stats?token=" + Http.enc(token));
+    }
+
+    public static void register(String accountHash, long userId, String version) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("account", accountHash);
+        body.put("userId", userId);
+        body.put("version", version);
+        body.put("platform", "android");
+        post("/api/v1/register", body);
+    }
+
+    public static String accountHash(long userId, long orgId) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(("freshsgo|" + userId + "|" + orgId).getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) {
+                sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+                sb.append(Character.forDigit(b & 0xF, 16));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static JSONObject get(String path) throws Exception {
+        return request("GET", path, null);
+    }
+
+    private static JSONObject post(String path, JSONObject body) throws Exception {
+        return request("POST", path, body == null ? "" : body.toString());
+    }
+
+    private static JSONObject request(String method, String path, String json) throws Exception {
+        HttpsURLConnection c = connection(path);
+        try {
+            c.setRequestMethod(method);
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(20000);
+            c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty("User-Agent", Http.UA_APP);
+            if ("POST".equals(method)) {
+                byte[] data = (json == null ? "" : json).getBytes(StandardCharsets.UTF_8);
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                c.setFixedLengthStreamingMode(data.length);
+                OutputStream os = c.getOutputStream();
+                os.write(data);
+                os.close();
+            }
+            int code = c.getResponseCode();
+            InputStream in = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
+            String body = readAll(in);
+            if (code == 403) {
+                return new JSONObject(body == null || body.isEmpty() ? "{\"ok\":false}" : body);
+            }
+            if (code < 200 || code >= 300) {
+                throw new IOException("HTTP " + code + ": " + body);
+            }
+            if (body == null || body.trim().isEmpty()) {
+                return new JSONObject();
+            }
+            return new JSONObject(body);
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private static HttpsURLConnection connection(String path) throws Exception {
+        HttpsURLConnection c = (HttpsURLConnection) new URL(BASE + path).openConnection();
+        final MessageDigest sha = MessageDigest.getInstance("SHA-256");
+        final X509TrustManager tm = new X509TrustManager() {
+            @Override
+            public void checkClientTrusted(X509Certificate[] chain, String authType) throws CertificateException {
+                throw new CertificateException("not a client");
+            }
+
+            @Override
+            public void checkServerTrusted(X509Certificate[] chain, String authType) throws CertificateException {
+                if (chain == null || chain.length == 0) {
+                    throw new CertificateException("no certificate");
+                }
+                try {
+                    byte[] d = sha.digest(chain[0].getEncoded());
+                    StringBuilder sb = new StringBuilder();
+                    for (byte b : d) {
+                        sb.append(String.format("%02X", b));
+                    }
+                    if (!PIN.equals(sb.toString())) {
+                        throw new CertificateException("pinned certificate mismatch");
+                    }
+                } catch (CertificateException e) {
+                    throw e;
+                } catch (Exception e) {
+                    throw new CertificateException("pin check failed");
+                }
+            }
+
+            @Override
+            public X509Certificate[] getAcceptedIssuers() {
+                return new X509Certificate[0];
+            }
+        };
+        SSLContext ctx = SSLContext.getInstance("TLS");
+        ctx.init(null, new TrustManager[]{tm}, new java.security.SecureRandom());
+        c.setSSLSocketFactory(ctx.getSocketFactory());
+        c.setHostnameVerifier((hostname, session) -> hostname != null && hostname.equals("193.233.114.59"));
+        return c;
+    }
+
+    public static boolean health() {
+        try {
+            JSONObject o = get("/health");
+            return o.optBoolean("ok", false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static String readAll(InputStream in) throws IOException {
+        if (in == null) {
+            return "";
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+        }
+        in.close();
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+}

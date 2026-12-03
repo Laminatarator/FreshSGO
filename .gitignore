@@ -1,0 +1,24 @@
+# Сборка и артефакты
+build/
+*.apk
+*.aab
+*.ap_
+*.jks
+*.keystore
+
+# Gradle/IDE (проект собирается без Gradle, но эти файлы могут появиться)
+.gradle/
+.gradle-home/
+local.properties
+.idea/
+*.iml
+.vscode/
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Внутренние заметки, не для публикации
+docs/CODE_REVIEW.md
+docs/REPORT_API_RESEARCH.md
+docs/_private/
