@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.graphics.Bitmap;
+import android.widget.ImageView;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -21,6 +23,7 @@ import org.json.JSONObject;
 public class ProfileActivity extends Activity {
 
     private LinearLayout info;
+    private TextView visibilityValue;
     private int versionTaps = 0;
     private long lastVersionTap = 0L;
 
@@ -114,6 +117,12 @@ public class ProfileActivity extends Activity {
             addRow("Телефон", phone, false);
         }
         addRow("ID пользователя", String.valueOf(Store.getLong(this, "userId", 0)), false);
+
+        final long myId = Store.getLong(this, "userId", 0);
+        addActionRow("Показать QR-код", "открыть", v -> showQr(myId));
+        addActionRow("Друзья", "список", v -> startActivity(new Intent(this, FriendsActivity.class)));
+        visibilityValue = addActionRow("Кто видит мои оценки", "…", v -> chooseVisibility());
+        loadVisibility();
 
         TextView footer = Ui.text(this, "Данные из профиля «Сетевой город. Образование»", 11,
                 Ui.SECONDARY, false);
@@ -217,6 +226,116 @@ public class ProfileActivity extends Activity {
         row.addView(v);
         info.addView(row);
         return row;
+    }
+
+    private TextView addActionRow(String label, String value, android.view.View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
+        TextView l = Ui.text(this, label, 14, Ui.TEXT, false);
+        l.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(l);
+        TextView v = Ui.text(this, value, 13, ThemeManager.dark(this), true);
+        v.setGravity(Gravity.END);
+        row.addView(v);
+        row.setOnClickListener(click);
+        info.addView(row);
+        return v;
+    }
+
+    private void showQr(long userId) {
+        if (userId <= 0) {
+            Toast.makeText(this, "Нет ID пользователя", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        Bitmap bmp = Qr.make(Qr.payload(userId), Ui.dp(this, 240));
+        if (bmp != null) {
+            ImageView iv = new ImageView(this);
+            iv.setImageBitmap(bmp);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                    Ui.dp(this, 240), Ui.dp(this, 240));
+            box.addView(iv, ilp);
+        }
+        TextView code = Ui.text(this, Qr.payload(userId), 13, Ui.SECONDARY, false);
+        code.setGravity(Gravity.CENTER);
+        code.setPadding(0, Ui.dp(this, 10), 0, 8);
+        box.addView(code);
+        TextView hint = Ui.text(this, "Друг открывает «Друзья» → «Добавить по QR» и сканирует этот код.",
+                11, Ui.SECONDARY, false);
+        hint.setGravity(Gravity.CENTER);
+        box.addView(hint);
+        Ui.dialog(this, "Мой QR-код", null, box, "Закрыть", null, null).show();
+    }
+
+    private void chooseVisibility() {
+        final String[] values = {"friends", "classmates", "nobody"};
+        final String[] labels = {"Друзья", "Одноклассники", "Никто"};
+        String cur = Store.get(this, "gradesVisibility", "nobody");
+        int checked = 2;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(cur)) {
+                checked = i;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Кто видит мои оценки")
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    d.dismiss();
+                    saveVisibility(values[which]);
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private void saveVisibility(final String vis) {
+        if (visibilityValue != null) {
+            visibilityValue.setText(labelFor(vis));
+        }
+        Store.set(this, "gradesVisibility", vis);
+        final long uid = Store.getLong(this, "userId", 0);
+        new Thread(() -> {
+            try {
+                AdminApi.setVisibility(uid, vis);
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    private void loadVisibility() {
+        final long uid = Store.getLong(this, "userId", 0);
+        new Thread(() -> {
+            String vis = null;
+            try {
+                JSONObject o = AdminApi.profile(uid);
+                if (o.optBoolean("ok", false)) {
+                    vis = o.optString("visibility", "nobody");
+                }
+            } catch (Exception ignored) {
+            }
+            if (vis != null) {
+                final String v = vis;
+                runOnUiThread(() -> {
+                    Store.set(this, "gradesVisibility", v);
+                    if (visibilityValue != null) {
+                        visibilityValue.setText(labelFor(v));
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private static String labelFor(String vis) {
+        if ("friends".equals(vis)) {
+            return "друзья";
+        }
+        if ("classmates".equals(vis)) {
+            return "одноклассники";
+        }
+        return "никто";
     }
 
     private void onVersionTap() {

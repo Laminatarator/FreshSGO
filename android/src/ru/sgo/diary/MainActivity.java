@@ -1713,6 +1713,41 @@ public class MainActivity extends Activity {
             }
             list.add(new MarkItem(mark, weight));
         }
+        uploadGradesSnapshot();
+    }
+
+    private void uploadGradesSnapshot() {
+        final long uid = Store.getLong(this, "userId", 0);
+        if (uid <= 0 || subjectMarks.isEmpty()) {
+            return;
+        }
+        try {
+            JSONArray subjects = new JSONArray();
+            for (Map.Entry<String, List<MarkItem>> e : subjectMarks.entrySet()) {
+                JSONObject s = new JSONObject();
+                s.put("name", e.getKey());
+                JSONArray marks = new JSONArray();
+                for (MarkItem m : e.getValue()) {
+                    JSONObject item = new JSONObject();
+                    item.put("v", m.value);
+                    item.put("w", m.weight);
+                    marks.put(item);
+                }
+                s.put("marks", marks);
+                subjects.put(s);
+            }
+            JSONObject payload = new JSONObject();
+            payload.put("subjects", subjects);
+            final String cls = Store.get(this, "className", "");
+            final String school = Store.get(this, "schoolOrgName", "");
+            new Thread(() -> {
+                try {
+                    AdminApi.syncGrades(uid, cls, school, payload);
+                } catch (Exception ignored) {
+                }
+            }).start();
+        } catch (Exception ignored) {
+        }
     }
 
     private void openCalculator(String subjectName, JSONObject totalItem) {

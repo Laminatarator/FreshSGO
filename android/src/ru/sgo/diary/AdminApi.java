@@ -78,6 +78,59 @@ public final class AdminApi {
         }
     }
 
+    public static JSONObject profile(long userId) throws Exception {
+        return get("/api/v1/profile?userId=" + userId);
+    }
+
+    public static JSONObject friends(long userId) throws Exception {
+        return get("/api/v1/friends?userId=" + userId);
+    }
+
+    public static JSONObject setVisibility(long userId, String visibility) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("userId", userId);
+        body.put("visibility", visibility);
+        return post("/api/v1/profile/visibility", body);
+    }
+
+    public static JSONObject friendRequest(long from, long to) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("from", from);
+        body.put("to", to);
+        return post("/api/v1/friends/request", body);
+    }
+
+    public static JSONObject friendAccept(long userId, long from) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("userId", userId);
+        body.put("from", from);
+        return post("/api/v1/friends/accept", body);
+    }
+
+    public static JSONObject friendRemove(long userId, long friendId) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("userId", userId);
+        body.put("friendId", friendId);
+        return post("/api/v1/friends/remove", body);
+    }
+
+    public static JSONObject syncGrades(long userId, String className, String school,
+                                        JSONObject payload) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("userId", userId);
+        body.put("className", className == null ? "" : className);
+        body.put("school", school == null ? "" : school);
+        body.put("payload", payload);
+        return post("/api/v1/grades/snapshot", body);
+    }
+
+    public static JSONObject grades(long owner, long viewer, String className,
+                                    String school) throws Exception {
+        return get("/api/v1/grades?userId=" + owner + "&viewer=" + viewer
+                + "&className=" + Http.enc(className == null ? "" : className)
+                + "&school=" + Http.enc(school == null ? "" : school));
+    }
+
     private static JSONObject get(String path) throws Exception {
         return request("GET", path, null);
     }

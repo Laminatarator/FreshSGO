@@ -18,7 +18,9 @@ import org.json.JSONObject;
 /** Проверка новой версии через сервер и предложение обновиться. */
 public final class VersionCheck {
 
-    public static final String TELEGRAM = "https://t.me/shizonevrologia";
+    public static final String TELEGRAM = "https://t.me/FreshSGO_project";
+    /** Временно выключено: не оповещаем о новых версиях. */
+    public static final boolean ENABLED = false;
 
     private VersionCheck() {
     }
@@ -63,7 +65,7 @@ public final class VersionCheck {
 
         CharSequence message = Ui.rich("Вышла новая версия FreshSGO <b>" + versionName
                 + "</b> (у вас " + current + ").<br><br>Обновление и связь в Telegram: "
-                + "<a href=\"" + TELEGRAM + "\">@shizonevrologia</a>");
+                + "<a href=\"" + TELEGRAM + "\">@FreshSGO_project</a>");
         Ui.dialog(activity, "Доступно обновление", message, null,
                 "Открыть Telegram",
                 () -> {

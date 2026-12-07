@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Continue'
 $sdk        = "$env:LOCALAPPDATA\Android\Sdk"
 $bt         = Join-Path $sdk "build-tools\36.0.0"
 $androidJar = Join-Path $sdk "platforms\android-36\android.jar"
+$zxingJar  = Join-Path $PSScriptRoot "libs\core-3.5.3.jar"
 $jdk        = "C:\Users\kmaxk\scoop\apps\temurin17-jdk\current"
 
 $aapt2     = Join-Path $bt "aapt2.exe"
@@ -47,13 +48,13 @@ Write-Host "3/7 javac" -ForegroundColor Cyan
 $sources = @(Get-ChildItem "$work\android\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName })
 $sources += @(Get-ChildItem "$work\out\gen" -Recurse -Filter *.java | ForEach-Object { $_.FullName })
 # Шаг 3. Компиляция Java 8 в байткод.
-& $javac -nowarn -source 8 -target 8 -encoding UTF-8 -classpath $androidJar -d "$work\out\classes" @sources 2>&1 | Write-Host
+& $javac -nowarn -source 8 -target 8 -encoding UTF-8 -classpath "$androidJar;$zxingJar" -d "$work\out\classes" @sources 2>&1 | Write-Host
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
 Write-Host "4/7 d8" -ForegroundColor Cyan
 & $jar cf "$work\out\classes.jar" -C "$work\out\classes" .
 # Шаг 4. Конвертация классов в DEX.
-& $d8 --min-api 24 --lib $androidJar --output "$work\out\dex" "$work\out\classes.jar" 2>&1 | Write-Host
+& $d8 --min-api 24 --lib $androidJar --output "$work\out\dex" "$work\out\classes.jar" "$zxingJar" 2>&1 | Write-Host
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$work\out\dex\classes.dex")) { throw "d8 failed" }
 
 Write-Host "5/7 add classes.dex" -ForegroundColor Cyan
