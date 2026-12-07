@@ -20,7 +20,7 @@ public final class Store {
                 || "profileJson".equals(key) || "studentName".equals(key)
                 || "className".equals(key) || "schoolOrgName".equals(key)
                 || "students".equals(key) || "profile".equals(key)
-                || "login".equals(key)
+                || "login".equals(key) || "friendToken".equals(key)
                 || "webAt".equals(key) || "webRefresh".equals(key)
                 || "webCookies".equals(key);
     }

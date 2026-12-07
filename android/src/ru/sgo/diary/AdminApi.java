@@ -28,6 +28,20 @@ public final class AdminApi {
     private static final String PIN =
             "30301568DF99F3E81F1357367FB69A799A3A2D81E919E7C98264A62A8B6F3CEB";
 
+    private static String authToken = "";
+
+    public static void setAuthToken(String token) {
+        authToken = token == null ? "" : token;
+    }
+
+    public static JSONObject claim(String sgoToken, String baseUrl, long userId) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("sgoToken", sgoToken);
+        body.put("baseUrl", baseUrl);
+        body.put("userId", userId);
+        return post("/api/v1/auth/claim", body);
+    }
+
     private AdminApi() {
     }
 
@@ -147,6 +161,9 @@ public final class AdminApi {
             c.setReadTimeout(20000);
             c.setRequestProperty("Accept", "application/json");
             c.setRequestProperty("User-Agent", Http.UA_APP);
+            if (authToken != null && !authToken.isEmpty()) {
+                c.setRequestProperty("Authorization", "Bearer " + authToken);
+            }
             if ("POST".equals(method)) {
                 byte[] data = (json == null ? "" : json).getBytes(StandardCharsets.UTF_8);
                 c.setDoOutput(true);

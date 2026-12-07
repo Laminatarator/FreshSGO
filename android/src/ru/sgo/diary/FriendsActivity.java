@@ -150,9 +150,10 @@ public class FriendsActivity extends Activity {
             col.addView(Ui.text(this, "Оценки: " + visText(vis), 11, Ui.SECONDARY, false));
             row.addView(col);
 
-            TextView grades = chip("Оценки");
-            grades.setOnClickListener(v -> showGrades(id));
-            row.addView(grades);
+            TextView compare = chip("Сравнить");
+            compare.setOnClickListener(v -> openProfile(id, vis));
+            row.addView(compare);
+            row.setOnClickListener(v -> openProfile(id, vis));
 
             TextView remove = Ui.text(this, "✕", 16, Ui.SECONDARY, true);
             remove.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), 0, Ui.dp(this, 4));
@@ -199,6 +200,12 @@ public class FriendsActivity extends Activity {
                 runOnUiThread(() -> Toast.makeText(this, "Не получилось", Toast.LENGTH_SHORT).show());
             }
         }).start();
+    }
+
+    private void openProfile(long id, String vis) {
+        startActivity(new Intent(this, FriendProfileActivity.class)
+                .putExtra("friendId", id)
+                .putExtra("visibility", vis));
     }
 
     private void confirmRemove(final long id) {
