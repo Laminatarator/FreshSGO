@@ -1,5 +1,6 @@
 # Сборка и артефакты
 build/
+build.local.ps1
 *.apk
 *.aab
 *.ap_

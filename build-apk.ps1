@@ -5,11 +5,15 @@ param(
 # Build APK without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
 $ErrorActionPreference = 'Continue'
 
+# Локальные пути/пароль подписи — в build.local.ps1 (не коммитится).
+$localConfig = Join-Path $PSScriptRoot "build.local.ps1"
+if (Test-Path $localConfig) { . $localConfig }
+
 $sdk        = "$env:LOCALAPPDATA\Android\Sdk"
 $bt         = Join-Path $sdk "build-tools\36.0.0"
 $androidJar = Join-Path $sdk "platforms\android-36\android.jar"
 $zxingJar  = Join-Path $PSScriptRoot "libs\core-3.5.3.jar"
-$jdk        = "C:\Users\kmaxk\scoop\apps\temurin17-jdk\current"
+$jdk = if ($env:JAVA_HOME) { $env:JAVA_HOME } elseif ($jdk) { $jdk } else { throw "JAVA_HOME не задан (или укажите $jdk в build.local.ps1)" }
 
 $aapt2     = Join-Path $bt "aapt2.exe"
 $d8        = Join-Path $bt "d8.bat"
@@ -78,7 +82,7 @@ if ($LASTEXITCODE -ne 0) { throw "zipalign failed" }
 Write-Host "7/7 sign" -ForegroundColor Cyan
 # Пароль локального ключа подписи можно переопределить переменной окружения.
 # Локальный dev-пароль; для релиза задайте FRESHSGO_KS_PASS и не публикуйте keystore.
-$ksPass = if ($env:FRESHSGO_KS_PASS) { $env:FRESHSGO_KS_PASS } else { "sgoapp123" }
+$ksPass = if ($env:FRESHSGO_KS_PASS) { $env:FRESHSGO_KS_PASS } elseif ($ksPass) { $ksPass } else { throw "Задайте FRESHSGO_KS_PASS (или $ksPass в build.local.ps1)" }
 $ks = Join-Path $Root "build\sgo.keystore"
 New-Item -ItemType Directory -Force -Path (Join-Path $Root "build") | Out-Null
 if (-not (Test-Path $ks)) {
@@ -96,6 +100,6 @@ if ($LASTEXITCODE -ne 0) { throw "apksigner failed" }
 Get-Item $final | Select-Object FullName, Length
 
 if ($Install) {
-  $adb = "C:\Users\kmaxk\Downloads\platform-tools-latest-windows (1)\platform-tools\adb.exe"
+  $adb = if ($adb) { $adb } else { "adb" }
   & $adb install -r $final
 }
