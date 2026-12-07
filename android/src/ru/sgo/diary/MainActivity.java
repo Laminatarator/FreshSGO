@@ -1582,6 +1582,21 @@ public class MainActivity extends Activity {
     /** Блок в самом низу «Оценок»: компиляция всех отчётов «Сетевого города». */
 /** Карточка «Отчёты»: открывает экран официальных PDF-отчётов СГО. */
     private void addReportsSection(LinearLayout parent) {
+        LinearLayout quickCard = Ui.card(this);
+        quickCard.addView(Ui.text(this, "Быстрый отчёт", 16, Ui.TEXT, true));
+        TextView quickSub = Ui.text(this, "Успеваемость и посещаемость — локальный PDF за пару секунд",
+                12, Ui.SECONDARY, false);
+        quickSub.setPadding(0, Ui.dp(this, 3), 0, Ui.dp(this, 8));
+        quickCard.addView(quickSub);
+        TextView quickBtn = Ui.text(this, "Сформировать отчёт", 14, ThemeManager.onAccent(this), true);
+        quickBtn.setGravity(Gravity.CENTER);
+        quickBtn.setBackground(Ui.round(this, ThemeManager.accent(this), 14));
+        int qbp = Ui.dp(this, 12);
+        quickBtn.setPadding(qbp, qbp, qbp, qbp);
+        quickBtn.setOnClickListener(v -> startActivity(new Intent(this, ReportActivity.class)));
+        quickCard.addView(quickBtn);
+        parent.addView(quickCard);
+
         LinearLayout card = Ui.card(this);
         TextView title = Ui.text(this, "📄 Отчёты «Сетевого города»", 16, Ui.TEXT, true);
         card.addView(title);
@@ -1603,17 +1618,6 @@ public class MainActivity extends Activity {
         button.setOnClickListener(v -> startActivity(new Intent(this, ReportsActivity.class)));
         card.addView(button);
 
-        TextView quick = Ui.text(this, "Быстрый отчёт: успеваемость и посещаемость", 14,
-                ThemeManager.dark(this), true);
-        quick.setGravity(Gravity.CENTER);
-        quick.setBackground(Ui.round(this, 0xFFF7EFD2, 14));
-        quick.setPadding(bp, bp, bp, bp);
-        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        qlp.topMargin = Ui.dp(this, 8);
-        quick.setLayoutParams(qlp);
-        quick.setOnClickListener(v -> startActivity(new Intent(this, ReportActivity.class)));
-        card.addView(quick);
 
         TextView hint = Ui.text(this, "PDF сохраняются в «Загрузки / FreshSGO»", 11,
                 Ui.SECONDARY, false);

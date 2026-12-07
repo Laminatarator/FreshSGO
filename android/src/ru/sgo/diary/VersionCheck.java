@@ -20,7 +20,7 @@ public final class VersionCheck {
 
     public static final String TELEGRAM = "https://t.me/FreshSGO_project";
     /** Временно выключено: не оповещаем о новых версиях. */
-    public static final boolean ENABLED = false;
+    public static final boolean ENABLED = true;
 
     private VersionCheck() {
     }
