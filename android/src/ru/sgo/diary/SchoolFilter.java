@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  *
  * Название сравнивается строго: сначала нормализованное равенство, затем совпадение номера
  * школы и типа учреждения (школа / лицей / гимназия). Это исключает ложные совпадения
- * вроде «МОУ СШ № 3» ⊂ «МОУ СШ № 30».
+ * вроде «МОУ СШ № 3» ⊂ «МОУ СШ № 1».
  */
 public final class SchoolFilter {
 
@@ -270,7 +270,7 @@ public final class SchoolFilter {
         return n.replaceAll("\\s+", " ");
     }
 
-    /** Номер школы: «№ 30», «N30», либо число в конце названия. */
+    /** Номер школы: «№ 50», «N30», либо число в конце названия. */
     static int schoolNumber(String normalized) {
         Matcher m = NUMBER_PATTERN.matcher(normalized);
         if (m.find()) {

@@ -108,7 +108,7 @@ public class LoginActivity extends Activity {
 
     private void showSchoolSearch() {
         final EditText input = new EditText(this);
-        input.setHint("Название школы, например: МОУ СШ № 30");
+        input.setHint("Название школы, например: МОУ СШ № 1");
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         int pad = Ui.dp(this, 16);
