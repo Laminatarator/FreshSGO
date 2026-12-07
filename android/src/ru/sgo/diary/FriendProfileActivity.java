@@ -1,7 +1,6 @@
 package ru.sgo.diary;
 
 import android.app.Activity;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -9,7 +8,6 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -20,23 +18,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Профиль друга в стиле Duolingo: сравнение его оценок с твоими. */
+/** Профиль друга в стиле Duolingo: сравнение его оценок с твоими по каждому предмету. */
 public class FriendProfileActivity extends Activity {
 
     private long friendId;
     private String visibility = "nobody";
-
     private LinearLayout body;
-    private LinearLayout comparisonBox;
 
     private static class Stat {
         String name;
         double avg;
         int count;
-
-        Stat(String name) {
-            this.name = name;
-        }
+        final List<String> marks = new ArrayList<>();
     }
 
     @Override
@@ -44,10 +37,8 @@ public class FriendProfileActivity extends Activity {
         super.onCreate(savedInstanceState);
         ThemeManager.applyWindow(this);
         friendId = getIntent().getLongExtra("friendId", 0);
-        visibility = getIntent().getStringExtra("visibility");
-        if (visibility == null) {
-            visibility = "nobody";
-        }
+        String vis = getIntent().getStringExtra("visibility");
+        visibility = vis == null ? "nobody" : vis;
         build();
         FriendAuth.ensure(this, this::load);
     }
@@ -66,8 +57,7 @@ public class FriendProfileActivity extends Activity {
         back.setPadding(0, 0, Ui.dp(this, 14), 0);
         back.setOnClickListener(v -> finish());
         header.addView(back);
-        TextView title = Ui.text(this, "Профиль друга", 20, ThemeManager.onAccent(this), true);
-        header.addView(title);
+        header.addView(Ui.text(this, "Профиль друга", 20, ThemeManager.onAccent(this), true));
         root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
@@ -78,7 +68,6 @@ public class FriendProfileActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Шапка профиля
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -87,12 +76,13 @@ public class FriendProfileActivity extends Activity {
         TextView avatar = Ui.text(this, "F", 42, ThemeManager.onAccent(this), true);
         avatar.setGravity(Gravity.CENTER);
         avatar.setBackground(Ui.avatarBg(this, ThemeManager.accent(this)));
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(Ui.dp(this, 92), Ui.dp(this, 92));
-        hero.addView(avatar, alp);
+        hero.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 92), Ui.dp(this, 92)));
         TextView name = Ui.text(this, "Друг #" + friendId, 22, Ui.TEXT, true);
+        name.setGravity(Gravity.CENTER);
         name.setPadding(0, Ui.dp(this, 10), 0, 0);
         hero.addView(name);
         TextView sub = Ui.text(this, "Оценки: " + visText(visibility), 13, Ui.SECONDARY, false);
+        sub.setGravity(Gravity.CENTER);
         hero.addView(sub);
         body.addView(hero);
 
@@ -115,14 +105,8 @@ public class FriendProfileActivity extends Activity {
                 if (own.optBoolean("ok", false)) {
                     mine = own.optJSONObject("payload");
                 }
-            } catch (Exception ignored) {
-            }
-            try {
-                JSONObject res = AdminApi.grades(friendId, me, cls, school);
-                if (res.optBoolean("ok", false)) {
-                    theirs = res.optJSONObject("payload");
-                }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("FriendProfile", "own grades failed", e);
             }
             if (mine == null) {
                 try {
@@ -133,6 +117,14 @@ public class FriendProfileActivity extends Activity {
                 } catch (Exception ignored) {
                 }
             }
+            try {
+                JSONObject res = AdminApi.grades(friendId, me, cls, school);
+                if (res.optBoolean("ok", false)) {
+                    theirs = res.optJSONObject("payload");
+                }
+            } catch (Exception e) {
+                android.util.Log.e("FriendProfile", "friend grades failed", e);
+            }
             final JSONObject fMine = mine;
             final JSONObject fTheirs = theirs;
             runOnUiThread(() -> render(fMine, fTheirs));
@@ -140,7 +132,6 @@ public class FriendProfileActivity extends Activity {
     }
 
     private void render(JSONObject mine, JSONObject theirs) {
-        // remove loading label (last child)
         if (body.getChildCount() > 1) {
             body.removeViewAt(body.getChildCount() - 1);
         }
@@ -164,48 +155,43 @@ public class FriendProfileActivity extends Activity {
         double myAvg = overall(mine);
         double hisAvg = overall(theirs);
 
-        LinearLayout duel = new LinearLayout(this);
-        duel.setOrientation(LinearLayout.VERTICAL);
-        duel.setBackground(Ui.round(this, 0xFFFFFFFF, 22));
-        duel.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
+        LinearLayout duel = Ui.card(this);
+        duel.addView(Ui.text(this, "Ты vs Друг", 16, Ui.TEXT, true));
+        duel.addView(barRow("Ты", myAvg, ThemeManager.accent(this)));
+        duel.addView(barRow("Друг", hisAvg, 0xFF2F80ED));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dlp.topMargin = Ui.dp(this, 14);
         duel.setLayoutParams(dlp);
-
-        duel.addView(Ui.text(this, "Ты vs Друг", 16, Ui.TEXT, true));
-        duel.addView(barRow("Ты", myAvg, ThemeManager.accent(this)));
-        duel.addView(barRow("Друг", hisAvg, 0xFF2F80ED));
         body.addView(duel);
 
-        comparisonBox = new LinearLayout(this);
-        comparisonBox.setOrientation(LinearLayout.VERTICAL);
-        comparisonBox.setBackground(Ui.round(this, 0xFFFFFFFF, 22));
-        comparisonBox.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = Ui.dp(this, 14);
-        comparisonBox.setLayoutParams(clp);
-        comparisonBox.addView(Ui.text(this, "По предметам", 16, Ui.TEXT, true));
+        LinearLayout card = Ui.card(this);
+        card.addView(Ui.text(this, "Сравнение по предметам", 16, Ui.TEXT, true));
+        TextView hint = Ui.text(this, "Слева — твой средний балл, справа — друга. Стрелка показывает, кто выше.",
+                11, Ui.SECONDARY, false);
+        hint.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
+        card.addView(hint);
 
         List<String> all = new ArrayList<>();
+        for (String k : friendStats.keySet()) {
+            all.add(k);
+        }
         for (String k : myStats.keySet()) {
             if (!all.contains(k)) {
                 all.add(k);
             }
         }
-        for (String k : friendStats.keySet()) {
-            if (!all.contains(k)) {
-                all.add(k);
-            }
+        if (all.isEmpty()) {
+            card.addView(Ui.text(this, "Оценок пока нет.", 13, Ui.SECONDARY, false));
         }
         for (String subject : all) {
-            Stat a = myStats.get(subject);
-            Stat b = friendStats.get(subject);
-            comparisonBox.addView(subjectRow(subject,
-                    a == null ? -1 : a.avg, b == null ? -1 : b.avg));
+            card.addView(subjectDuel(subject, myStats.get(subject), friendStats.get(subject)));
         }
-        body.addView(comparisonBox);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = Ui.dp(this, 14);
+        card.setLayoutParams(clp);
+        body.addView(card);
     }
 
     private View barRow(String label, double avg, int color) {
@@ -238,69 +224,97 @@ public class FriendProfileActivity extends Activity {
         return row;
     }
 
-    private View subjectRow(String subject, double mine, double his) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, Ui.dp(this, 9), 0, Ui.dp(this, 9));
+    private View subjectDuel(String subject, Stat mine, Stat his) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+        box.setBackground(Ui.round(this, 0xFFFAF6E9, 12));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = Ui.dp(this, 8);
+        box.setLayoutParams(blp);
 
-        TextView name = Ui.text(this, subject, 13, Ui.TEXT, false);
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+
+        TextView name = Ui.text(this, subject, 14, Ui.TEXT, true);
         name.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(name);
+        top.addView(name);
 
-        TextView mineV = Ui.text(this, mine < 0 ? "—" : String.format(Locale.US, "%.1f", mine),
-                13, ThemeManager.dark(this), true);
-        mineV.setPadding(0, 0, Ui.dp(this, 10), 0);
-        row.addView(mineV);
-
-        int color = 0xFF7A7059;
+        double a = mine == null ? -1 : mine.avg;
+        double b = his == null ? -1 : his.avg;
         String arrow = "→";
-        if (mine >= 0 && his >= 0) {
-            if (his > mine + 0.05) {
-                color = Ui.GREEN;
+        int color = Ui.SECONDARY;
+        String delta = "";
+        if (a >= 0 && b >= 0) {
+            double diff = b - a;
+            if (diff > 0.04) {
                 arrow = "↑";
-            } else if (mine > his + 0.05) {
-                color = Ui.RED;
+                color = Ui.GREEN;
+                delta = "+" + String.format(Locale.US, "%.1f", diff);
+            } else if (-diff > 0.04) {
                 arrow = "↓";
+                color = Ui.RED;
+                delta = String.format(Locale.US, "%.1f", diff);
             }
         }
-        TextView hisV = Ui.text(this, (his < 0 ? "—" : String.format(Locale.US, "%.1f", his)) + " " + arrow,
-                13, color, true);
-        row.addView(hisV);
-        return row;
+        TextView right = Ui.text(this, (b < 0 ? "—" : String.format(Locale.US, "%.1f", b))
+                + " " + arrow + (delta.isEmpty() ? "" : " " + delta), 13, color, true);
+        top.addView(right);
+        box.addView(top);
+
+        box.addView(compareLine("Ты", a, mine, ThemeManager.accent(this)));
+        box.addView(compareLine("Друг", b, his, 0xFF2F80ED));
+        return box;
+    }
+
+    private View compareLine(String label, double avg, Stat stat, int color) {
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), 0);
+
+        TextView tag = Ui.text(this, label, 11, color, true);
+        tag.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 46),
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        line.addView(tag);
+
+        TextView value = Ui.text(this, avg < 0 ? "нет оценок" : String.format(Locale.US, "%.2f", avg),
+                12, Ui.TEXT, true);
+        value.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 74),
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        line.addView(value);
+
+        TextView marks = Ui.text(this, stat == null || stat.marks.isEmpty()
+                ? "—" : join(stat.marks), 12, Ui.SECONDARY, false);
+        marks.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        line.addView(marks);
+        return line;
+    }
+
+    private static String join(List<String> marks) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < marks.size(); i++) {
+            if (i > 0) {
+                sb.append(" · ");
+            }
+            sb.append(marks.get(i));
+        }
+        return sb.toString();
     }
 
     private static double overall(JSONObject payload) {
-        if (payload == null) {
-            return 0;
-        }
-        JSONArray subjects = payload.optJSONArray("subjects");
-        if (subjects == null) {
-            return 0;
-        }
+        Map<String, Stat> stats = parse(payload);
         double sum = 0;
-        double weight = 0;
-        for (int i = 0; i < subjects.length(); i++) {
-            JSONObject s = subjects.optJSONObject(i);
-            if (s == null) {
-                continue;
-            }
-            JSONArray marks = s.optJSONArray("marks");
-            for (int j = 0; marks != null && j < marks.length(); j++) {
-                JSONObject m = marks.optJSONObject(j);
-                if (m != null) {
-                    sum += m.optDouble("v", 0) * m.optDouble("w", 1);
-                    weight += m.optDouble("w", 1);
-                } else {
-                    try {
-                        sum += Double.parseDouble(marks.optString(j, "0"));
-                        weight += 1;
-                    } catch (Exception ignored) {
-                    }
-                }
-            }
+        int count = 0;
+        for (Stat s : stats.values()) {
+            sum += s.avg;
+            count++;
         }
-        return weight > 0 ? sum / weight : 0;
+        return count > 0 ? sum / count : 0;
     }
 
     private static Map<String, Stat> parse(JSONObject payload) {
@@ -316,30 +330,38 @@ public class FriendProfileActivity extends Activity {
             }
             String name = s.optString("name", "Предмет");
             JSONArray marks = s.optJSONArray("marks");
+            Stat st = new Stat();
+            st.name = name;
             double sum = 0;
             double weight = 0;
-            int count = 0;
             for (int j = 0; marks != null && j < marks.length(); j++) {
                 JSONObject m = marks.optJSONObject(j);
+                double v;
+                double w;
                 if (m != null) {
-                    sum += m.optDouble("v", 0) * m.optDouble("w", 1);
-                    weight += m.optDouble("w", 1);
-                    count++;
+                    v = m.optDouble("v", 0);
+                    w = m.optDouble("w", 1);
                 } else {
                     try {
-                        sum += Double.parseDouble(marks.optString(j, "0"));
-                        weight += 1;
-                        count++;
-                    } catch (Exception ignored) {
+                        v = Double.parseDouble(marks.optString(j, "0"));
+                        w = 1;
+                    } catch (Exception e) {
+                        continue;
                     }
                 }
+                sum += v * w;
+                weight += w;
+                st.count++;
+                st.marks.add(fmt(v));
             }
-            Stat st = new Stat(name);
             st.avg = weight > 0 ? sum / weight : 0;
-            st.count = count;
             map.put(name, st);
         }
         return map;
+    }
+
+    private static String fmt(double v) {
+        return v == Math.rint(v) ? String.valueOf((int) v) : String.format(Locale.US, "%.1f", v);
     }
 
     private static String visText(String vis) {
