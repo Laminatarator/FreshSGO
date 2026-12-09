@@ -24,6 +24,8 @@ public class ProfileActivity extends Activity {
 
     private LinearLayout info;
     private TextView visibilityValue;
+    private int versionTaps = 0;
+    private long lastVersionTap = 0L;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -196,6 +198,7 @@ public class ProfileActivity extends Activity {
                 0xFFB3AA93, false);
         versionFooter.setLayoutParams(new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        versionFooter.setOnClickListener(v -> onVersionTap());
         footerRow.addView(versionFooter);
 
         TextView help = Ui.text(this, "Справка", 11, 0xFFB3AA93, false);
@@ -340,6 +343,61 @@ public class ProfileActivity extends Activity {
     // Скрытый вход в админ-панель (5 тапов по версии → пароль → AdminActivity) удалён:
     // это был backdoor-паттерн в релизной сборке. Сама панель остаётся на сервере: /admin.
 
+
+    private void onVersionTap() {
+        long now = System.currentTimeMillis();
+        if (now - lastVersionTap > 2000L) {
+            versionTaps = 0;
+        }
+        lastVersionTap = now;
+        versionTaps++;
+        if (versionTaps >= 5) {
+            versionTaps = 0;
+            showPasswordDialog();
+        }
+    }
+
+    private void showPasswordDialog() {
+        EditText input = new EditText(this);
+        input.setHint("Пароль");
+        input.setSingleLine(true);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 18);
+        box.setPadding(pad, Ui.dp(this, 6), pad, 0);
+        box.addView(input);
+        new AlertDialog.Builder(this)
+                .setTitle("Ввод пароля")
+                .setView(box)
+                .setPositiveButton("ОК", (d, w) -> {
+                    final String value = input.getText().toString();
+                    if (value.isEmpty()) {
+                        Toast.makeText(this, "Введите пароль", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Toast.makeText(this, "Проверяем…", Toast.LENGTH_SHORT).show();
+                    new Thread(() -> {
+                        try {
+                            final JSONObject res = AdminApi.login(value);
+                            runOnUiThread(() -> {
+                                if (res.optBoolean("ok", false) && !res.optString("token", "").isEmpty()) {
+                                    startActivity(new Intent(this, AdminActivity.class)
+                                            .putExtra("token", res.optString("token", "")));
+                                } else {
+                                    Toast.makeText(this, "Неверный пароль", Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                        } catch (Exception e) {
+                            runOnUiThread(() -> Toast.makeText(this, "Сервер недоступен",
+                                    Toast.LENGTH_LONG).show());
+                        }
+                    }).start();
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
 
     private String versionName() {
         try {

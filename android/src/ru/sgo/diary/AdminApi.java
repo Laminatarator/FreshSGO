@@ -70,7 +70,13 @@ public final class AdminApi {
     }
 
     public static JSONObject stats(String token) throws Exception {
-        return get("/api/v1/admin/stats?token=" + Http.enc(token));
+        String old = authToken;
+        try {
+            setAuthToken(token);
+            return get("/api/v1/admin/stats");
+        } finally {
+            setAuthToken(old);
+        }
     }
 
     public static void register(String accountHash, long userId, String version) throws Exception {
