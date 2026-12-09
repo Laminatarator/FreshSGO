@@ -58,7 +58,13 @@ public class FriendsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(root);
-        load();
+        FriendAuth.ensure(this, () -> {
+            if (AdminApi.hasAuthToken()) {
+                load();
+            } else {
+                Toast.makeText(this, "Сервер недоступен", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private LinearLayout styledAdd() {
@@ -82,6 +88,7 @@ public class FriendsActivity extends Activity {
 
     private void load() {
         new Thread(() -> {
+            syncSnapshot();
             try {
                 final JSONObject data = AdminApi.friends(Store.getLong(this, "userId", 0));
                 runOnUiThread(() -> render(data));
@@ -89,6 +96,25 @@ public class FriendsActivity extends Activity {
                 runOnUiThread(() -> Toast.makeText(this, "Сервер недоступен", Toast.LENGTH_SHORT).show());
             }
         }).start();
+    }
+
+    /**
+     * Отправляет локальный снимок оценок на сервер. Вызывается только при открытии «Друзей»,
+     * а не при каждом обновлении дневника: данные покидают телефон лишь тогда,
+     * когда пользователь сам работает с функцией сравнения.
+     */
+    private void syncSnapshot() {
+        final long uid = Store.getLong(this, "userId", 0);
+        final String raw = Store.get(this, "myGradesSnapshot", "");
+        if (uid <= 0 || raw.isEmpty()) {
+            return;
+        }
+        final String cls = Store.get(this, "className", "");
+        final String school = Store.get(this, "schoolOrgName", "");
+        try {
+            AdminApi.syncGrades(uid, cls, school, new JSONObject(raw));
+        } catch (Exception ignored) {
+        }
     }
 
     private void render(JSONObject data) {
@@ -319,6 +345,8 @@ public class FriendsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        load();
+        if (AdminApi.hasAuthToken()) {
+            load();
+        }
     }
 }

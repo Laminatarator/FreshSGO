@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ru.sgo.diary"
-    android:versionCode="40"
-    android:versionName="3.18">
+    android:versionCode="41"
+    android:versionName="3.19">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -70,11 +70,6 @@
 
         <activity
             android:name=".FriendProfileActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".AdminActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

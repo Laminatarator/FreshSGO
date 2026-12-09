@@ -160,7 +160,26 @@ public final class Notifier {
                 .setStyle(new Notification.BigTextStyle().bigText(all.toString()))
                 .setNumber(lines.size())
                 .setAutoCancel(true)
+                // Оценки и темы писем не должны читаться с экрана блокировки.
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(publicVersion(c, pi))
                 .setContentIntent(pi);
         nm.notify(id, b.build());
+    }
+
+    /** Урезанная версия уведомления для заблокированного экрана. */
+    private static Notification publicVersion(Context c, PendingIntent pi) {
+        Notification.Builder pub;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            pub = new Notification.Builder(c, CHANNEL_ID);
+        } else {
+            pub = new Notification.Builder(c);
+        }
+        return pub.setSmallIcon(R.drawable.ic_notify)
+                .setContentTitle("FreshSGO")
+                .setContentText("Новые события в дневнике")
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .build();
     }
 }

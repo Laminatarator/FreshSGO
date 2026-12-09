@@ -42,6 +42,13 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
     private volatile boolean decoding;
     private boolean finished;
 
+    /** Один фоновый поток на декодирование: кадры не конкурируют за reader. */
+    private final java.util.concurrent.ExecutorService decoder =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private byte[] frameBuffer;
+    private int previewWidth;
+    private int previewHeight;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -114,7 +121,7 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
         new AlertDialog.Builder(this)
                 .setTitle("Введите ID")
                 .setView(box)
-                .setPositiveButton("Добавить", (d, w) -> handle(input.getText().toString()))
+                .setPositiveButton("Добавить", (d, w) -> deliver(Qr.parse(input.getText().toString())))
                 .setNegativeButton("Отмена", null)
                 .show();
     }
@@ -170,6 +177,9 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
                 params.setFocusMode(Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE);
             }
             camera.setParameters(params);
+            Camera.Size preview = camera.getParameters().getPreviewSize();
+            previewWidth = preview.width;
+            previewHeight = preview.height;
             camera.setDisplayOrientation(90);
             camera.setPreviewCallback(this);
             camera.startPreview();
@@ -196,25 +206,39 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
         if (decoding || data == null || finished) {
             return;
         }
-        decoding = true;
-        try {
-            Camera.Size size = cam.getParameters().getPreviewSize();
-            PlanarYUVLuminanceSource source = new PlanarYUVLuminanceSource(
-                    data, size.width, size.height, 0, 0, size.width, size.height, false);
-            BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(source));
-            Result result = reader.decodeWithState(bitmap);
-            if (result != null) {
-                handle(result.getText());
-            }
-        } catch (Exception ignored) {
-        } finally {
-            reader.reset();
-            decoding = false;
+        final int w = previewWidth;
+        final int h = previewHeight;
+        if (w <= 0 || h <= 0) {
+            return;
         }
+        decoding = true;
+        // Кадр переиспользуется камерой, поэтому копируем его в свой буфер:
+        // декодирование идёт в фоновом потоке, чтобы не морозить UI.
+        byte[] frame = frameBuffer;
+        if (frame == null || frame.length != data.length) {
+            frame = new byte[data.length];
+            frameBuffer = frame;
+        }
+        System.arraycopy(data, 0, frame, 0, data.length);
+        final byte[] buf = frame;
+        decoder.execute(() -> {
+            try {
+                PlanarYUVLuminanceSource source = new PlanarYUVLuminanceSource(
+                        buf, w, h, 0, 0, w, h, false);
+                BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(source));
+                Result result = reader.decodeWithState(bitmap);
+                if (result != null) {
+                    deliver(Qr.parseScanned(result.getText()));
+                }
+            } catch (Exception ignored) {
+            } finally {
+                reader.reset();
+                decoding = false;
+            }
+        });
     }
 
-    private void handle(String raw) {
-        final long userId = Qr.parse(raw);
+    private void deliver(long userId) {
         if (userId <= 0) {
             ui.post(() -> Toast.makeText(this, "Это не код FreshSGO", Toast.LENGTH_SHORT).show());
             return;
@@ -233,6 +257,15 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
     protected void onPause() {
         super.onPause();
         releaseCamera();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        decoder.shutdownNow();
+        frameBuffer = null;
+        previewWidth = 0;
+        previewHeight = 0;
     }
 
     @Override

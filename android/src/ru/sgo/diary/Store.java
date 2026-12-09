@@ -115,7 +115,10 @@ public final class Store {
                 .remove("webAt").remove("webRefresh").remove("webAtExpires").remove("webCookies")
                 .remove("seenMarks").remove("seenAnn").remove("seenMail")
                 .remove("annSeenDate").remove("fetchedAt").remove("mailUnread")
+                // сервер друзей: токен и снимок оценок не должны переживать выход
+                .remove("friendToken").remove("myGradesSnapshot").remove("gradesVisibility")
                 .remove("lastRegister").remove("login");
+        AdminApi.setAuthToken("");
         removeCaches(p, editor);
         editor.apply();
     }

@@ -34,6 +34,11 @@ public final class AdminApi {
         authToken = token == null ? "" : token;
     }
 
+    /** Есть ли уже серверный токен (без него запросы к друзьям уйдут в 401). */
+    public static boolean hasAuthToken() {
+        return authToken != null && !authToken.isEmpty();
+    }
+
     public static JSONObject claim(String sgoToken, String baseUrl, long userId) throws Exception {
         JSONObject body = new JSONObject();
         body.put("sgoToken", sgoToken);

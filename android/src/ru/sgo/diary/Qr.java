@@ -43,21 +43,58 @@ public final class Qr {
         }
     }
 
-    /** Достаёт userId из отсканированного текста. */
+    /**
+     * Строгий разбор отсканированного QR: принимается только канонический формат
+     * {@code freshsgo:<userId>} — без посторонних символов и без «любой строки с цифрами»
+     * (раньше произвольный QR/текст с числом трактовался как чужой профиль).
+     */
+    public static long parseScanned(String raw) {
+        if (raw == null) {
+            return 0;
+        }
+        String s = raw.trim();
+        if (s.length() <= PREFIX.length()
+                || !s.regionMatches(true, 0, PREFIX, 0, PREFIX.length())) {
+            return 0;
+        }
+        String digits = s.substring(PREFIX.length());
+        if (!isDigits(digits)) {
+            return 0;
+        }
+        return toUserId(digits);
+    }
+
+    /** Ручной ввод ID: цифры или {@code freshsgo:<userId>}. */
     public static long parse(String raw) {
         if (raw == null) {
             return 0;
         }
         String s = raw.trim();
-        if (s.startsWith(PREFIX)) {
-            s = s.substring(PREFIX.length());
+        if (s.regionMatches(true, 0, PREFIX, 0, PREFIX.length())) {
+            s = s.substring(PREFIX.length()).trim();
         }
-        s = s.replaceAll("[^0-9]", "");
-        if (s.isEmpty() || s.length() > 18) {
+        if (!isDigits(s)) {
             return 0;
         }
+        return toUserId(s);
+    }
+
+    private static boolean isDigits(String s) {
+        if (s == null || s.length() > 18) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') {
+                return false;
+            }
+        }
+        return !s.isEmpty();
+    }
+
+    private static long toUserId(String digits) {
         try {
-            return Long.parseLong(s);
+            return Long.parseLong(digits);
         } catch (Exception e) {
             return 0;
         }

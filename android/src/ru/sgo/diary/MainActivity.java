@@ -135,7 +135,8 @@ public class MainActivity extends Activity {
         Store.migrateSensitive(this);
         showBetaNotice();
         VersionCheck.check(this);
-        FriendAuth.ensure(this, null);
+        // FriendAuth.ensure здесь намеренно НЕ вызывается: токен СГО уходит на сервер
+        // только когда пользователь сам открывает «Друзья» (FriendsActivity).
         View themeRoot = findViewById(android.R.id.content);
         if (themeRoot instanceof ViewGroup && ((ViewGroup) themeRoot).getChildCount() > 0) {
             ViewGroup rootGroup = (ViewGroup) ((ViewGroup) themeRoot).getChildAt(0);
@@ -1730,12 +1731,15 @@ public class MainActivity extends Activity {
             }
             list.add(new MarkItem(mark, weight));
         }
-        uploadGradesSnapshot();
+        saveGradesSnapshot();
     }
 
-    private void uploadGradesSnapshot() {
-        final long uid = Store.getLong(this, "userId", 0);
-        if (uid <= 0 || subjectMarks.isEmpty()) {
+    /**
+     * Сохраняет снимок оценок локально. На сервер он НЕ уходит: отправка (AdminApi.syncGrades)
+     * выполняется только из «Друзей», когда пользователь сам открыл эту функцию.
+     */
+    private void saveGradesSnapshot() {
+        if (subjectMarks.isEmpty()) {
             return;
         }
         try {
@@ -1756,14 +1760,6 @@ public class MainActivity extends Activity {
             JSONObject payload = new JSONObject();
             payload.put("subjects", subjects);
             Store.set(this, "myGradesSnapshot", payload.toString());
-            final String cls = Store.get(this, "className", "");
-            final String school = Store.get(this, "schoolOrgName", "");
-            FriendAuth.ensure(this, () -> new Thread(() -> {
-                try {
-                    AdminApi.syncGrades(uid, cls, school, payload);
-                } catch (Exception ignored) {
-                }
-            }).start());
         } catch (Exception ignored) {
         }
     }
