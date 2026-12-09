@@ -21,10 +21,10 @@ import android.widget.Toast;
 
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.DecodeHintType;
-import com.google.zxing.MultiFormatReader;
 import com.google.zxing.PlanarYUVLuminanceSource;
 import com.google.zxing.Result;
 import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -37,7 +37,12 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
 
     private Camera camera;
     private SurfaceView surface;
-    private final MultiFormatReader reader = new MultiFormatReader();
+    /**
+     * Только QR-декодер: приложению нужны исключительно QR-коды профиля.
+     * MultiFormatReader тянул за собой Aztec/PDF417/DataMatrix/Maxicode/1D —
+     * лишние парсеры, которые нам не нужны и только расширяют поверхность.
+     */
+    private final QRCodeReader reader = new QRCodeReader();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private volatile boolean decoding;
     private boolean finished;
@@ -48,6 +53,7 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
     private byte[] frameBuffer;
     private int previewWidth;
     private int previewHeight;
+    private Map<DecodeHintType, Object> hints = java.util.Collections.emptyMap();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,11 +95,9 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
 
         setContentView(root);
 
-        Map<DecodeHintType, Object> hints = new EnumMap<>(DecodeHintType.class);
-        hints.put(DecodeHintType.POSSIBLE_FORMATS, java.util.Collections.singletonList(
-                com.google.zxing.BarcodeFormat.QR_CODE));
-        hints.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
-        reader.setHints(hints);
+        Map<DecodeHintType, Object> h = new EnumMap<>(DecodeHintType.class);
+        h.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
+        hints = h;
 
         surface.getHolder().addCallback(this);
 
@@ -226,7 +230,7 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
                 PlanarYUVLuminanceSource source = new PlanarYUVLuminanceSource(
                         buf, w, h, 0, 0, w, h, false);
                 BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(source));
-                Result result = reader.decodeWithState(bitmap);
+                Result result = reader.decode(bitmap, hints);
                 if (result != null) {
                     deliver(Qr.parseScanned(result.getText()));
                 }

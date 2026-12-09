@@ -133,6 +133,16 @@ adb install -r build\sgo-diary.apk
 Нужны JDK 17 и Android SDK (build-tools + platform android-36). Keystore создаётся локально
 в `build/` и не коммитится; пароль можно задать через `FRESHSGO_KS_PASS`.
 
+ZXing собирается в урезанном виде: официальный `libs/core-3.5.3.jar` лежит в репозитории
+для сверки контрольной суммы, а в APK идёт `libs/core-3.5.3-qr.jar` — только QR-энкодер
+и декодер. Пересобрать его после смены версии библиотеки:
+
+```powershell
+python tools/trim_zxing.py
+```
+
+Если файла нет, сборка возьмёт полный jar.
+
 Структура исходников — в каталоге `android/src/ru/sgo/diary/`. Основные классы:
 `SgoApi` (вход и API), `MainActivity` (дневник, оценки, почта), `CalculatorActivity`
 (калькулятор прогноза), `ReportsActivity`/`ReportWeb` (PDF-отчёты), `Store`/`Secure`

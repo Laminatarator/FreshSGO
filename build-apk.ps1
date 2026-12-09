@@ -12,7 +12,13 @@ if (Test-Path $localConfig) { . $localConfig }
 $sdk        = "$env:LOCALAPPDATA\Android\Sdk"
 $bt         = Join-Path $sdk "build-tools\36.0.0"
 $androidJar = Join-Path $sdk "platforms\android-36\android.jar"
-$zxingJar  = Join-Path $PSScriptRoot "libs\core-3.5.3.jar"
+# ZXing: официальный jar остаётся в репозитории для сверки контрольной суммы,
+# а в сборку (если он сгенерирован `python tools/trim_zxing.py`) идёт урезанный —
+# только QR-декодер и энкодер, без Aztec/PDF417/DataMatrix/Maxicode/1D и client/result.
+$zxingJar = Join-Path $PSScriptRoot "libs\core-3.5.3-qr.jar"
+if (-not (Test-Path $zxingJar)) {
+  $zxingJar = Join-Path $PSScriptRoot "libs\core-3.5.3.jar"
+}
 $jdk = if ($env:JAVA_HOME) { $env:JAVA_HOME } elseif ($jdk) { $jdk } else { throw "JAVA_HOME не задан (или укажите $jdk в build.local.ps1)" }
 
 $aapt2     = Join-Path $bt "aapt2.exe"

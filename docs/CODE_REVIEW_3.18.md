@@ -43,6 +43,41 @@ APK 3.18:        291 классов, 2031 метод, 1997 code-item, 125 461 и
 строки с доменами или base64) в нём отсутствуют. Ни в одном APK серии (1.2–3.18)
 модифицированной копии тоже нет — ZXing появился только в 3.15 и всегда чистый.
 
+### 0.1 Проверка версии «ZXing умеет отправлять пакеты»
+
+Отдельно проверил именно это утверждение — оно не подтверждается:
+
+- **Сетевого кода в `zxing:core` нет.** Прогон по всем 291 классам: ни `Socket`,
+  ни `DatagramSocket`/`DatagramPacket`, ни `InetAddress`, ни `HttpURLConnection`,
+  ни `java.net.URL`, ни `Runtime`/`ProcessBuilder`. Единственные упоминания `java.net` —
+  `java.net.URLDecoder` в `client/result/ResultParser` и `java.net.URI` в
+  `client/result/VCardResultParser`; и то, и другое только разбирает строку, ничего не отправляет.
+- **Уязвимостей у 3.5.3 не числится:** [Sonatype OSS Index](https://ossindex.sonatype.org/component/pkg:maven/com.google.zxing/core@3.5.3) —
+  «no known vulnerabilities», [Snyk](https://security.snyk.io/package/maven/com.google.zxing%3acore/3.5.2) —
+  «No direct vulnerabilities», [Vulert](https://vulertsecurity.com/vuln-db/maven/com-google-zxing-core) — 0 записей.
+- **Откуда берётся миф.** В ZXing есть пакет `client.result`: он превращает распознанный
+  текст в `ParsedResult` (URI, e-mail, tel, sms, Wi-Fi, vCard). Опасность появляется не в
+  библиотеке, а в приложении, которое берёт этот `ParsedResult` и делает по нему `Intent` —
+  классический «QR-код открыл ссылку/набрал номер» (см. разбор QR-атак:
+  [MIT 6.857](https://courses.csail.mit.edu/6.857/2014/files/12-peng-sanabria-wu-zhu-qr-codes.pdf)).
+  FreshSGO этот пакет не использует: берётся только `Result.getText()`, и текст обязан
+  совпасть с шаблоном `freshsgo:<цифры>` (`Qr.parseScanned`), иначе — «Это не код FreshSGO».
+
+### 0.2 Что всё равно сделано для сокращения поверхности (3.20)
+
+Даже при отсутствии дыры лишний код в APK ни к чему, поэтому:
+
+- сканер переведён с `MultiFormatReader` на `QRCodeReader` — приложению нужны только QR;
+- из сборки удалены все не-QR декодеры и парсеры `client.result`
+  (`tools/trim_zxing.py`: транзитивное замыкание нужных классов, официальный jar не тронут);
+- итог: классов ZXing 291 → 82, jar 608 → 144 КБ, APK 432 634 → 240 122 байта;
+- в dex собранного APK: `client/result`, `aztec`, `pdf417`, `datamatrix`, `maxicode`,
+  `oned`, `multi` — **0 классов**; `qrcode` — 44;
+- проверка работоспособности: roundtrip «закодировали → прочитали» на урезанном jar — 3/3
+  (`freshsgo:778415`, `freshsgo:1`, `freshsgo:999999999999`); на устройстве QR в профиле
+  рисуется и сканер открывается без ошибок.
+
+
 Подсказка указывала в правильном направлении — «модификация» есть, но не у библиотеки,
 а **у того, что на ней построено**: QR-код → друзья → доступ к оценкам. Ниже — что именно там
 сломано. Обратная сторона хорошей новости: чинить надо не зависимость, а ~120 строк
