@@ -1,6 +1,9 @@
 package ru.sgo.diary;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -98,6 +101,38 @@ public class AdminActivity extends Activity {
                         "ID " + b.optLong("userId", 0) + " · v" + b.optString("version", "—")
                                 + " · " + b.optString("created", ""),
                         11, Ui.SECONDARY, false));
+                final String logText = b.optString("log", "");
+                if (!logText.isEmpty()) {
+                    final TextView logView = Ui.text(this, logText, 10, Ui.SECONDARY, false);
+                    logView.setTypeface(Typeface.MONOSPACE);
+                    logView.setBackground(Ui.round(this, 0xFFF6F1E2, 10));
+                    int lp = Ui.dp(this, 8);
+                    logView.setPadding(lp, lp, lp, lp);
+                    logView.setVisibility(View.GONE);
+
+                    LinearLayout actions = new LinearLayout(this);
+                    actions.setOrientation(LinearLayout.HORIZONTAL);
+                    actions.setPadding(0, Ui.dp(this, 6), 0, 0);
+                    TextView toggle = Ui.text(this, "Показать лог", 12, ThemeManager.dark(this), true);
+                    toggle.setOnClickListener(v -> {
+                        boolean show = logView.getVisibility() != View.VISIBLE;
+                        logView.setVisibility(show ? View.VISIBLE : View.GONE);
+                        toggle.setText(show ? "Скрыть лог" : "Показать лог");
+                    });
+                    actions.addView(toggle);
+                    TextView copy = Ui.text(this, "Копировать", 12, ThemeManager.dark(this), true);
+                    copy.setPadding(Ui.dp(this, 16), 0, 0, 0);
+                    copy.setOnClickListener(v -> {
+                        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(ClipData.newPlainText("FreshSGO log", logText));
+                            Toast.makeText(this, "Лог скопирован", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                    actions.addView(copy);
+                    bugRow.addView(actions);
+                    bugRow.addView(logView);
+                }
                 content.addView(bugRow);
             }
         }

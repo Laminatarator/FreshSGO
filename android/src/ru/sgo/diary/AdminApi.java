@@ -57,11 +57,16 @@ public final class AdminApi {
     }
 
     public static void bugReport(String text, long userId, String version) throws Exception {
+        bugReport(text, userId, version, "");
+    }
+
+    public static void bugReport(String text, long userId, String version, String log) throws Exception {
         JSONObject body = new JSONObject();
         body.put("text", text);
         body.put("userId", userId);
         body.put("version", version);
         body.put("platform", "android");
+        body.put("log", log == null ? "" : log);
         post("/api/v1/bug", body);
     }
 

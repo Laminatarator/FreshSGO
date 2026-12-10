@@ -32,7 +32,11 @@ public final class VersionCheck {
                 final JSONObject info = AdminApi.versionInfo();
                 final int latest = info.optInt("versionCode", 0);
                 if (latest > versionCode(activity)) {
-                    activity.runOnUiThread(() -> show(activity, info, latest));
+                    if (Store.getInt(activity, "autoUpdate", 0) == 1) {
+                        activity.runOnUiThread(() -> UpdateManager.start(activity, info));
+                    } else {
+                        activity.runOnUiThread(() -> show(activity, info, latest));
+                    }
                 }
             } catch (Exception ignored) {
                 // нет интернета или сервер недоступен — молча пропускаем
@@ -64,16 +68,11 @@ public final class VersionCheck {
         String current = versionName(activity);
 
         CharSequence message = Ui.rich("Вышла новая версия FreshSGO <b>" + versionName
-                + "</b> (у вас " + current + ").<br><br>Обновление и связь в Telegram: "
-                + "<a href=\"" + TELEGRAM + "\">@FreshSGO_project</a>");
+                + "</b> (у вас " + current + ").<br><br>Нажмите «Обновить» — APK скачается с официального сайта "
+                + "и установится поверх приложения.<br><br>Связь: <a href=\"" + TELEGRAM + "\">@FreshSGO_project</a>");
         Ui.dialog(activity, "Доступно обновление", message, null,
-                "Открыть Telegram",
-                () -> {
-                    try {
-                        activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(TELEGRAM)));
-                    } catch (Exception ignored) {
-                    }
-                },
+                "Обновить",
+                () -> UpdateManager.start(activity, info),
                 "Позже").show();
     }
     private static int versionCode(Context c) {

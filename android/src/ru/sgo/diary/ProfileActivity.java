@@ -24,6 +24,7 @@ public class ProfileActivity extends Activity {
 
     private LinearLayout info;
     private TextView visibilityValue;
+    private TextView autoUpdateValue;
     private int versionTaps = 0;
     private long lastVersionTap = 0L;
 
@@ -122,6 +123,9 @@ public class ProfileActivity extends Activity {
         addActionRow("Показать QR-код", "открыть", v -> showQr(myId));
         addActionRow("Друзья", "список", v -> startActivity(new Intent(this, FriendsActivity.class)));
         visibilityValue = addActionRow("Кто видит мои оценки", "…", v -> chooseVisibility());
+
+        autoUpdateValue = addActionRow("Автообновление", autoUpdateLabel(), v -> toggleAutoUpdate());
+        addActionRow("Проверить обновления", "сейчас", v -> VersionCheck.check(this));
         // Токен для сервера друзей берём здесь, а не на старте приложения:
         // за пределы устройства он уходит только при работе с этой функцией.
         FriendAuth.ensure(this, this::loadVisibility);
@@ -228,6 +232,20 @@ public class ProfileActivity extends Activity {
         row.addView(v);
         info.addView(row);
         return row;
+    }
+
+    private String autoUpdateLabel() {
+        return Store.getInt(this, "autoUpdate", 0) == 1 ? "включено" : "выключено";
+    }
+
+    private void toggleAutoUpdate() {
+        int next = Store.getInt(this, "autoUpdate", 0) == 1 ? 0 : 1;
+        Store.setInt(this, "autoUpdate", next);
+        if (autoUpdateValue != null) {
+            autoUpdateValue.setText(next == 1 ? "включено" : "выключено");
+        }
+        Toast.makeText(this, next == 1
+                ? "Автообновление включено" : "Автообновление выключено", Toast.LENGTH_SHORT).show();
     }
 
     private TextView addActionRow(String label, String value, android.view.View.OnClickListener click) {

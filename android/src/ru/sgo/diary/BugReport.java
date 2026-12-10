@@ -6,6 +6,7 @@ import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.text.InputType;
 import android.view.Gravity;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
@@ -33,11 +34,17 @@ public final class BugReport {
         box.setPadding(pad, Ui.dp(activity, 6), pad, 0);
         box.addView(input);
 
+        final CheckBox attach = new CheckBox(activity);
+        attach.setText("Прикрепить лог приложения");
+        attach.setTextColor(Color.parseColor("#1F1B0A"));
+        attach.setChecked(true);
+        box.addView(attach);
+
         android.app.AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Отчет об ошибке")
                 .setMessage("Опишите проблему — отчёт уйдёт разработчику.")
                 .setView(box)
-                .setPositiveButton("Отправить", (d, w) -> send(activity, input.getText().toString()))
+                .setPositiveButton("Отправить", (d, w) -> send(activity, input.getText().toString(), attach.isChecked()))
                 .setNegativeButton("Отмена", null)
                 .create();
         dialog.setOnShowListener(d -> {
@@ -53,7 +60,7 @@ public final class BugReport {
         dialog.show();
     }
 
-    private static void send(Activity activity, String text) {
+    private static void send(Activity activity, String text, boolean withLog) {
         final String value = text == null ? "" : text.trim();
         if (value.length() < 3) {
             Toast.makeText(activity, "Опишите проблему хотя бы в двух словах", Toast.LENGTH_SHORT).show();
@@ -61,9 +68,10 @@ public final class BugReport {
         }
         final long userId = Store.getLong(activity, "userId", 0);
         final String version = version(activity);
+        final String log = withLog ? Logs.capture(activity) : "";
         new Thread(() -> {
             try {
-                AdminApi.bugReport("clientenc:" + Secure.encrypt(value), userId, version);
+                AdminApi.bugReport("clientenc:" + Secure.encrypt(value), userId, version, log);
                 activity.runOnUiThread(() -> Toast.makeText(activity,
                         "Спасибо! Отчет об ошибке отправлен", Toast.LENGTH_LONG).show());
             } catch (Exception e) {
