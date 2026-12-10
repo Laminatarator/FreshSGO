@@ -395,7 +395,7 @@ public class MainActivity extends Activity {
         avatar.setText(initials.length() == 0 ? "Ф" : initials.toString().toUpperCase());
         avatar.setOnClickListener(v -> startActivity(new Intent(this, ProfileActivity.class)));
         applyAvatar();
-        String sub = cls.isEmpty() ? school : (school.isEmpty() ? cls : cls + " · " + school);
+        String sub = school.isEmpty() ? cls : (cls.isEmpty() ? school : school + " · " + cls);
         subTitle.setText(sub);
         String fetched = Store.get(this, "fetchedAt", "");
         String dateText = dayParts(fmtIso(Calendar.getInstance()))[1];
