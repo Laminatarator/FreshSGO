@@ -163,8 +163,9 @@ public final class UpdateManager {
                 Toast.makeText(activity, "Нет доступа к скачанному файлу", Toast.LENGTH_LONG).show();
                 return;
             }
-            Intent install = new Intent(Intent.ACTION_VIEW);
-            install.setDataAndType(contentUri, "application/vnd.android.package-archive");
+            Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+            install.setData(contentUri);
+            install.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
             install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             activity.startActivity(install);
         } catch (Exception e) {
