@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ru.sgo.diary"
-    android:versionCode="44"
-    android:versionName="3.22">
+    android:versionCode="45"
+    android:versionName="3.23">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -24,7 +24,8 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:debuggable="false"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config">
 
         <activity
             android:name=".LoginActivity"
