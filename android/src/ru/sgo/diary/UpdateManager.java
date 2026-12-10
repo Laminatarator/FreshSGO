@@ -140,6 +140,7 @@ public final class UpdateManager {
             if (expectedSha != null && !expectedSha.isEmpty()) {
                 String actual = sha256(apk);
                 if (!actual.equalsIgnoreCase(expectedSha)) {
+                    android.util.Log.e("UpdateManager", "sha mismatch: expected=" + expectedSha + " actual=" + actual + " file=" + apk.getAbsolutePath());
                     Toast.makeText(activity, "Файл повреждён или подменён (SHA-256)", Toast.LENGTH_LONG).show();
                     apk.delete();
                     return;
@@ -210,7 +211,7 @@ public final class UpdateManager {
         in.close();
         StringBuilder sb = new StringBuilder();
         for (byte b : md.digest()) {
-            sb.append(String.format("%02x", b));
+            sb.append(String.format("%02x", b & 0xff));
         }
         return sb.toString();
     }
