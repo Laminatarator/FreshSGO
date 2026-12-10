@@ -12,6 +12,8 @@ import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.widget.Toast;
 
@@ -74,20 +76,7 @@ public final class UpdateManager {
                         activity.unregisterReceiver(this);
                     } catch (Exception ignored) {
                     }
-                    DownloadManager.Query q = new DownloadManager.Query().setFilterById(id);
-                    android.database.Cursor c = dm.query(q);
-                    int status = -1;
-                    if (c != null) {
-                        if (c.moveToFirst()) {
-                            status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                        }
-                        c.close();
-                    }
-                    if (status != DownloadManager.STATUS_SUCCESSFUL || !target.exists()) {
-                        Toast.makeText(activity, "Не удалось скачать обновление", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    verifyAndInstall(activity, target, expectedSha, dm.getUriForDownloadedFile(id));
+                    checkDownload(activity, dm, id, target, expectedSha);
                 }
             };
 
@@ -98,9 +87,51 @@ public final class UpdateManager {
                 activity.registerReceiver(receiver, filter);
             }
             Toast.makeText(activity, "Скачиваем обновление…", Toast.LENGTH_SHORT).show();
+            final Handler poll = new Handler(Looper.getMainLooper());
+            final int[] tries = {0};
+            poll.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (busy) {
+                        busy = false;
+                    }
+                    if (checkDownload(activity, dm, id, target, expectedSha)) {
+                        return;
+                    }
+                    if (tries[0]++ < 30) {
+                        poll.postDelayed(this, 1000);
+                    }
+                }
+            }, 1200);
         } catch (Exception e) {
             busy = false;
             Toast.makeText(activity, "Ошибка загрузки: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static boolean checkDownload(Activity activity, DownloadManager dm, long id,
+                                         File target, String expectedSha) {
+        try {
+            DownloadManager.Query q = new DownloadManager.Query().setFilterById(id);
+            android.database.Cursor c = dm.query(q);
+            int status = -1;
+            if (c != null) {
+                if (c.moveToFirst()) {
+                    status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                }
+                c.close();
+            }
+            if (status == DownloadManager.STATUS_FAILED) {
+                Toast.makeText(activity, "Не удалось скачать обновление", Toast.LENGTH_LONG).show();
+                return true;
+            }
+            if (status != DownloadManager.STATUS_SUCCESSFUL || !target.exists()) {
+                return false;
+            }
+            verifyAndInstall(activity, target, expectedSha, dm.getUriForDownloadedFile(id));
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 
