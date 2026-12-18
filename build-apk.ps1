@@ -12,6 +12,7 @@ if (Test-Path $localConfig) { . $localConfig }
 $sdk        = "$env:LOCALAPPDATA\Android\Sdk"
 $bt         = Join-Path $sdk "build-tools\36.0.0"
 $androidJar = Join-Path $sdk "platforms\android-36\android.jar"
+if (-not (Test-Path $androidJar)) { $androidJar = Join-Path $sdk "platforms\android-37.0\android.jar" }
 # ZXing: официальный jar остаётся в репозитории для сверки контрольной суммы,
 # а в сборку (если он сгенерирован `python tools/trim_zxing.py`) идёт урезанный —
 # только QR-декодер и энкодер, без Aztec/PDF417/DataMatrix/Maxicode/1D и client/result.
