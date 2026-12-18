@@ -20,7 +20,7 @@ public final class TestSession {
             Store.setLong(a, "userId", 1);
             Store.setLong(a, "orgId", 1252);
             Store.setLong(a, "studentId", 1);
-            Store.setLong(a, "schoolId", 1252);
+            Store.setInt(a, "schoolId", 1252);
             Store.setLong(a, "classId", 477795);
             Store.set(a, "profileJson", "");
             Store.set(a, "onboarded", "1");

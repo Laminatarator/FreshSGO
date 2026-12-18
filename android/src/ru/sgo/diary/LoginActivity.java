@@ -40,7 +40,11 @@ public class LoginActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (getIntent().getBooleanExtra("test_session", false)
-                && android.os.Build.FINGERPRINT.contains("generic")) {
+                && (android.os.Build.FINGERPRINT.contains("generic")
+                || android.os.Build.FINGERPRINT.contains("sdk_gphone")
+                || android.os.Build.MODEL.contains("sdk_gphone")
+                || android.os.Build.HARDWARE.contains("ranchu")
+                || android.os.Build.HARDWARE.contains("goldfish"))) {
             TestSession.start(this);
             return;
         }
