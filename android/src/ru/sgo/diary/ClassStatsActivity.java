@@ -88,10 +88,20 @@ public class ClassStatsActivity extends Activity {
     private void load() {
         if (busy) return;
         busy = true;
-        loading("Загружаем статистику класса…");
         final String base = Store.base(this);
         final String token = Store.get(this, "token", "");
         final long studentId = Store.getLong(this, "studentId", -1);
+        boolean fromCache = false;
+        String cached = Store.get(this, "classStatsLast_" + studentId, "");
+        if (!cached.isEmpty()) {
+            try {
+                JSONObject w = new JSONObject(cached);
+                JSONArray d = w.optJSONArray("data");
+                if (d != null && d.length() > 0) { render(d, w.optString("term", "")); fromCache = true; }
+            } catch (Exception ignored) {
+            }
+        }
+        if (!fromCache) loading("Загружаем статистику класса…");
         new Thread(() -> {
             try {
                 JSONArray edu = SgoApi.education(base, token, studentId);
@@ -123,6 +133,13 @@ public class ClassStatsActivity extends Activity {
                 }
                 final JSONArray data = out;
                 final String tn = termName;
+                try {
+                    JSONObject wrap = new JSONObject();
+                    wrap.put("term", tn);
+                    wrap.put("data", out);
+                    Store.set(this, "classStatsLast_" + studentId, wrap.toString());
+                } catch (Exception ignored) {
+                }
                 runOnUiThread(() -> { busy = false; render(data, tn); });
             } catch (Exception e) {
                 runOnUiThread(() -> {
