@@ -6,7 +6,7 @@ import android.content.Intent;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Тестовый пользователь для эмулятора: данные берутся из локального mock-сервера. */
+/** Изолированная демо-сессия: данные из локального mock-сервера, реальный аккаунт не затрагивается. */
 public final class TestSession {
 
     private TestSession() {
@@ -14,7 +14,14 @@ public final class TestSession {
 
     public static void start(Activity a) {
         try {
-            Store.set(a, "base", "http://10.0.2.2:8081");
+            boolean emu = android.os.Build.FINGERPRINT.contains("generic")
+                    || android.os.Build.FINGERPRINT.contains("sdk_gphone")
+                    || android.os.Build.MODEL.contains("sdk_gphone")
+                    || android.os.Build.HARDWARE.contains("ranchu")
+                    || android.os.Build.HARDWARE.contains("goldfish");
+            Store.usePrefs("sgo_demo");
+            Store.sp(a).edit().clear().commit();
+            Store.set(a, "base", emu ? "http://10.0.2.2:8081" : "http://127.0.0.1:8081");
             Store.set(a, "token", "test-token");
             Store.set(a, "refresh", "test-refresh");
             Store.setLong(a, "userId", 1);

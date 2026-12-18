@@ -7,12 +7,18 @@ import android.content.SharedPreferences;
 public final class Store {
 
     private static final String PREFS = "sgo";
+    private static String prefsName = PREFS;
 
     private Store() {
     }
 
+    /** Демо-сессия использует отдельный файл настроек и не трогает реальный аккаунт. */
+    public static void usePrefs(String name) {
+        prefsName = name == null || name.isEmpty() ? PREFS : name;
+    }
+
     public static SharedPreferences sp(Context c) {
-        return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return c.getApplicationContext().getSharedPreferences(prefsName, Context.MODE_PRIVATE);
     }
 
     private static boolean sensitive(String key) {
