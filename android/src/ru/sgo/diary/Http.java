@@ -65,6 +65,8 @@ public final class Http {
     public static Full requestFull(String method, String url, String body,
                                    Map<String, String> headers) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        final long netStart = System.currentTimeMillis();
+        int netCode = 0;
         try {
             c.setRequestMethod(method);
             c.setConnectTimeout(20000);
@@ -104,6 +106,8 @@ public final class Http {
 
     public static String request(String method, String url, String body, Map<String, String> headers) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        final long netStart = System.currentTimeMillis();
+        int netCode = 0;
         try {
             c.setRequestMethod(method);
             c.setConnectTimeout(20000);
@@ -126,6 +130,7 @@ public final class Http {
                 os.close();
             }
             int code = c.getResponseCode();
+            netCode = code;
             InputStream in;
             if (code >= 200 && code < 300) {
                 in = c.getInputStream();
@@ -138,6 +143,12 @@ public final class Http {
             }
             return text;
         } finally {
+            try {
+                String clean = url == null ? "" : url.split("\\?")[0];
+                android.util.Log.i("FreshSGO-NET", method + " " + clean + " -> " + netCode
+                        + " (" + (System.currentTimeMillis() - netStart) + "ms)");
+            } catch (Exception ignored) {
+            }
             c.disconnect();
         }
     }
@@ -158,6 +169,8 @@ public final class Http {
 
     public static String postJson(String url, String json, Map<String, String> headers) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        final long netStart = System.currentTimeMillis();
+        int netCode = 0;
         try {
             c.setRequestMethod("POST");
             c.setConnectTimeout(20000);
@@ -191,6 +204,8 @@ public final class Http {
                                        byte[] data, Map<String, String> headers) throws IOException {
         String boundary = "----FreshSGO" + System.currentTimeMillis();
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        final long netStart = System.currentTimeMillis();
+        int netCode = 0;
         try {
             c.setConnectTimeout(20000);
             c.setReadTimeout(60000);
@@ -234,6 +249,8 @@ public final class Http {
 
     public static byte[] getBytes(String url, Map<String, String> headers) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        final long netStart = System.currentTimeMillis();
+        int netCode = 0;
         try {
             c.setConnectTimeout(15000);
             c.setReadTimeout(25000);
