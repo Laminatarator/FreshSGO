@@ -522,6 +522,16 @@ public final class SgoApi {
 
     // ─────────────── утилиты ───────────────
 
+    /** «Итоги по предмету»: средний балл ученика и класса, результаты, посещаемость. */
+    public static JSONObject subjectPerformance(String base, String token, long studentId,
+                                                long subjectId, long termId) throws Exception {
+        Object v = apiGet(base, token, "/analytics/subject-performance",
+                "studentId", String.valueOf(studentId),
+                "subjectId", String.valueOf(subjectId),
+                "termId", String.valueOf(termId));
+        return v instanceof JSONObject ? (JSONObject) v : new JSONObject();
+    }
+
     public static String md5hex(String s) {
         return md5hex(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }

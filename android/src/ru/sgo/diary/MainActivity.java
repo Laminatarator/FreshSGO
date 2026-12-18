@@ -1400,8 +1400,31 @@ public class MainActivity extends Activity {
 
     // ─────────────── оценки + калькулятор ───────────────
 
+    private void addClassStatsBanner() {
+        LinearLayout card = Ui.card(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = Ui.text(this, "📊", 26, ThemeManager.accent(this), false);
+        icon.setPadding(0, 0, Ui.dp(this, 12), 0);
+        card.addView(icon);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        col.addView(Ui.text(this, "Статистика класса", 16, Ui.TEXT, true));
+        col.addView(Ui.text(this, "Ты и класс: средние баллы и диаграммы по предметам", 11, Ui.SECONDARY, false));
+        card.addView(col);
+        card.addView(Ui.text(this, "›", 24, ThemeManager.accent(this), true));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(this, 12);
+        card.setLayoutParams(lp);
+        card.setOnClickListener(v -> startActivity(new Intent(this, ClassStatsActivity.class)));
+        marksList.addView(card);
+    }
+
     private void renderMarks(String raw, JSONArray subjectList) {
         marksList.removeAllViews();
+        addClassStatsBanner();
         if (raw == null || raw.trim().isEmpty()) {
             addPlaceholder(marksList, "Оценки не загрузились. Нажмите ⟳ в шапке.");
             addReportsSection(marksList);

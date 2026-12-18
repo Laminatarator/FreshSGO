@@ -122,6 +122,7 @@ public class ProfileActivity extends Activity {
         final long myId = Store.getLong(this, "userId", 0);
         addActionRow("Показать QR-код", "открыть", v -> showQr(myId));
         addActionRow("Друзья", "список", v -> startActivity(new Intent(this, FriendsActivity.class)));
+        addActionRow("Статистика класса", "диаграммы", v -> startActivity(new Intent(this, ClassStatsActivity.class)));
         visibilityValue = addActionRow("Кто видит мои оценки", "…", v -> chooseVisibility());
 
         autoUpdateValue = addActionRow("Автообновление", autoUpdateLabel(), v -> toggleAutoUpdate());
@@ -265,31 +266,35 @@ public class ProfileActivity extends Activity {
     }
 
     private void showQr(long userId) {
+        showQrDialog(this, userId);
+    }
+
+    public static void showQrDialog(Activity activity, long userId) {
         if (userId <= 0) {
-            Toast.makeText(this, "Нет ID пользователя", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, "Нет ID пользователя", Toast.LENGTH_SHORT).show();
             return;
         }
-        LinearLayout box = new LinearLayout(this);
+        LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        Bitmap bmp = Qr.make(Qr.payload(userId), Ui.dp(this, 240));
+        Bitmap bmp = Qr.make(Qr.payload(userId), Ui.dp(activity, 240));
         if (bmp != null) {
-            ImageView iv = new ImageView(this);
+            ImageView iv = new ImageView(activity);
             iv.setImageBitmap(bmp);
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
-                    Ui.dp(this, 240), Ui.dp(this, 240));
+                    Ui.dp(activity, 240), Ui.dp(activity, 240));
             box.addView(iv, ilp);
         }
-        TextView code = Ui.text(this, Qr.payload(userId), 13, Ui.SECONDARY, false);
+        TextView code = Ui.text(activity, Qr.payload(userId), 13, Ui.SECONDARY, false);
         code.setGravity(Gravity.CENTER);
-        code.setPadding(0, Ui.dp(this, 10), 0, 8);
+        code.setPadding(0, Ui.dp(activity, 10), 0, 8);
         box.addView(code);
-        TextView hint = Ui.text(this, "Друг открывает «Друзья» → «Добавить по QR» и сканирует этот код.",
+        TextView hint = Ui.text(activity, "Друг открывает «Друзья» → «Добавить по QR» и сканирует этот код.",
                 11, Ui.SECONDARY, false);
         hint.setGravity(Gravity.CENTER);
         box.addView(hint);
-        Ui.dialog(this, "Мой QR-код", null, box, "Закрыть", null, null).show();
-    }
+        Ui.dialog(activity, "Мой QR-код", null, box, "Закрыть", null, null).show();
+        }
 
     private void chooseVisibility() {
         final String[] values = {"friends", "classmates", "nobody"};

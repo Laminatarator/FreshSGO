@@ -23,6 +23,7 @@ public class FriendProfileActivity extends Activity {
 
     private long friendId;
     private String visibility = "nobody";
+    private String friendName = "Друг";
     private LinearLayout body;
 
     private static class Stat {
@@ -39,6 +40,8 @@ public class FriendProfileActivity extends Activity {
         friendId = getIntent().getLongExtra("friendId", 0);
         String vis = getIntent().getStringExtra("visibility");
         visibility = vis == null ? "nobody" : vis;
+        String fn = getIntent().getStringExtra("friendName");
+        friendName = fn == null || fn.trim().isEmpty() ? ("Друг #" + friendId) : fn;
         build();
         FriendAuth.ensure(this, this::load);
     }
@@ -57,7 +60,7 @@ public class FriendProfileActivity extends Activity {
         back.setPadding(0, 0, Ui.dp(this, 14), 0);
         back.setOnClickListener(v -> finish());
         header.addView(back);
-        header.addView(Ui.text(this, "Профиль друга", 20, ThemeManager.onAccent(this), true));
+        header.addView(Ui.text(this, "Сравнение с другом", 20, ThemeManager.onAccent(this), true));
         root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
@@ -73,11 +76,11 @@ public class FriendProfileActivity extends Activity {
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
         hero.setBackground(Ui.round(this, 0xFFFFFFFF, 24));
         hero.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 22));
-        TextView avatar = Ui.text(this, "F", 42, ThemeManager.onAccent(this), true);
+        TextView avatar = Ui.text(this, friendName.trim().substring(0, 1).toUpperCase(), 42, ThemeManager.accent(this), true);
         avatar.setGravity(Gravity.CENTER);
         avatar.setBackground(Ui.avatarBg(this, ThemeManager.accent(this)));
         hero.addView(avatar, new LinearLayout.LayoutParams(Ui.dp(this, 92), Ui.dp(this, 92)));
-        TextView name = Ui.text(this, "Друг #" + friendId, 22, Ui.TEXT, true);
+        TextView name = Ui.text(this, friendName, 22, Ui.TEXT, true);
         name.setGravity(Gravity.CENTER);
         name.setPadding(0, Ui.dp(this, 10), 0, 0);
         hero.addView(name);
@@ -97,6 +100,12 @@ public class FriendProfileActivity extends Activity {
         final long me = Store.getLong(this, "userId", 0);
         final String cls = Store.get(this, "className", "");
         final String school = Store.get(this, "schoolOrgName", "");
+        if (DemoFriends.isDemo(this)) {
+            JSONObject mine = DemoFriends.ownPayload(this);
+            JSONObject theirs = DemoFriends.gradesResponse(this, friendId).optJSONObject("payload");
+            render(mine, theirs);
+            return;
+        }
         new Thread(() -> {
             JSONObject mine = null;
             JSONObject theirs = null;
@@ -156,14 +165,18 @@ public class FriendProfileActivity extends Activity {
         double hisAvg = overall(theirs);
 
         LinearLayout duel = Ui.card(this);
-        duel.addView(Ui.text(this, "Ты vs Друг", 16, Ui.TEXT, true));
-        duel.addView(barRow("Ты", myAvg, ThemeManager.accent(this)));
+        duel.addView(Ui.text(this, "Ты vs " + shortName(), 16, Ui.TEXT, true));
+        duel.addView(barRow("Ты", myAvg, 0xFFE6A100));
         duel.addView(barRow("Друг", hisAvg, 0xFF2F80ED));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dlp.topMargin = Ui.dp(this, 14);
         duel.setLayoutParams(dlp);
         body.addView(duel);
+
+        TextView summary = Ui.text(this, summaryLine(myStats, friendStats), 13, Ui.TEXT, true);
+        summary.setPadding(Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6), 0);
+        body.addView(summary);
 
         LinearLayout card = Ui.card(this);
         card.addView(Ui.text(this, "Сравнение по предметам", 16, Ui.TEXT, true));
@@ -181,6 +194,15 @@ public class FriendProfileActivity extends Activity {
                 all.add(k);
             }
         }
+        final Map<String, Stat> myFinal = myStats;
+        final Map<String, Stat> theirFinal = friendStats;
+        all.sort((a, b) -> {
+            double da = (theirFinal.containsKey(a) ? theirFinal.get(a).avg : 0)
+                    - (myFinal.containsKey(a) ? myFinal.get(a).avg : 0);
+            double db = (theirFinal.containsKey(b) ? theirFinal.get(b).avg : 0)
+                    - (myFinal.containsKey(b) ? myFinal.get(b).avg : 0);
+            return Double.compare(db, da);
+        });
         if (all.isEmpty()) {
             card.addView(Ui.text(this, "Оценок пока нет.", 13, Ui.SECONDARY, false));
         }
@@ -265,7 +287,7 @@ public class FriendProfileActivity extends Activity {
         top.addView(right);
         box.addView(top);
 
-        box.addView(compareLine("Ты", a, mine, ThemeManager.accent(this)));
+        box.addView(compareLine("Ты", a, mine, 0xFFE6A100));
         box.addView(compareLine("Друг", b, his, 0xFF2F80ED));
         return box;
     }
@@ -362,6 +384,26 @@ public class FriendProfileActivity extends Activity {
 
     private static String fmt(double v) {
         return v == Math.rint(v) ? String.valueOf((int) v) : String.format(Locale.US, "%.1f", v);
+    }
+
+    private String shortName() {
+        String s = friendName.trim();
+        int sp = s.indexOf(' ');
+        return sp > 0 ? s.substring(0, sp) : s;
+    }
+
+    private static String summaryLine(Map<String, Stat> mine, Map<String, Stat> theirs) {
+        int win = 0, lose = 0;
+        for (String k : mine.keySet()) {
+            Stat a = mine.get(k);
+            Stat b = theirs.get(k);
+            if (a == null || b == null || a.avg <= 0 || b.avg <= 0) continue;
+            double d = b.avg - a.avg;
+            if (d > 0.05) lose++;
+            else if (-d > 0.05) win++;
+        }
+        if (win + lose == 0) return "Пока нет общих предметов для сравнения";
+        return "Ты выше в " + win + " предметах · друг выше в " + lose;
     }
 
     private static String visText(String vis) {
