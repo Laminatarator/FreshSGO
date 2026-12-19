@@ -62,10 +62,12 @@ public class OnboardingActivity extends Activity {
         searchButton.setOnClickListener(v -> search());
         startButton.setOnClickListener(v -> start());
 
-        if (savedInstanceState == null && !"1".equals(Store.get(this, "welcomeBeforeLoginV1", ""))) {
-            Store.set(this, "welcomeBeforeLoginV1", "1");
-            Help.showBeforeLogin(this);
-        }
+        PrivacyConsent.ensure(this, () -> {
+            if (savedInstanceState == null && !"1".equals(Store.get(this, "welcomeBeforeLoginV1", ""))) {
+                Store.set(this, "welcomeBeforeLoginV1", "1");
+                Help.showBeforeLogin(this);
+            }
+        });
     }
 
     private void applyTheme() {

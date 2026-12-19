@@ -124,10 +124,6 @@ public class ProfileActivity extends Activity {
 
         autoUpdateValue = addActionRow("Автообновление", autoUpdateLabel(), v -> toggleAutoUpdate());
         addActionRow("Проверить обновления", "сейчас", v -> VersionCheck.check(this));
-        addActionRow("Политика конфиденциальности", "документ",
-                v -> startActivity(new Intent(this, LegalActivity.class).putExtra("doc", "privacy")));
-        addActionRow("Условия использования", "документ",
-                v -> startActivity(new Intent(this, LegalActivity.class).putExtra("doc", "terms")));
         // Токен для сервера друзей берём здесь, а не на старте приложения:
         // за пределы устройства он уходит только при работе с этой функцией.
         FriendAuth.ensure(this, this::loadVisibility);
@@ -205,6 +201,16 @@ public class ProfileActivity extends Activity {
         help.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), 0, Ui.dp(this, 4));
         help.setOnClickListener(v -> Help.show(this));
         footerRow.addView(help);
+
+        TextView policy = Ui.text(this, "Политика", 11, 0xFFB3AA93, false);
+        policy.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), 0, Ui.dp(this, 4));
+        policy.setOnClickListener(v -> startActivity(new Intent(this, LegalActivity.class).putExtra("doc", "privacy")));
+        footerRow.addView(policy);
+
+        TextView terms = Ui.text(this, "Условия", 11, 0xFFB3AA93, false);
+        terms.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), 0, Ui.dp(this, 4));
+        terms.setOnClickListener(v -> startActivity(new Intent(this, LegalActivity.class).putExtra("doc", "terms")));
+        footerRow.addView(terms);
 
         LinearLayout body = findViewById(R.id.profileBody);
         if (body != null) {

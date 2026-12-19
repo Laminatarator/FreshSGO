@@ -2,6 +2,10 @@ package ru.sgo.diary;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.view.animation.OvershootInterpolator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -36,7 +40,35 @@ public final class ToBeTab {
         hero.setPadding(Ui.dp(a, 16), Ui.dp(a, 16), Ui.dp(a, 16), Ui.dp(a, 18));
 
         MascotView dog = new MascotView(a);
-        hero.addView(dog, new LinearLayout.LayoutParams(Ui.dp(a, 170), Ui.dp(a, 170)));
+        dog.setContentDescription("Тоби — пёс-маскот ToBe");
+        // Тёмная акцентная сцена, чтобы белый пёс не сливался с белой карточкой.
+        LinearLayout stage = new LinearLayout(a);
+        stage.setGravity(Gravity.CENTER);
+        stage.setBackground(Ui.round(a, ThemeManager.accent(a), 30));
+        stage.setElevation(Ui.dp(a, 4));
+        stage.setPadding(Ui.dp(a, 8), Ui.dp(a, 8), Ui.dp(a, 8), Ui.dp(a, 8));
+        stage.addView(dog, new LinearLayout.LayoutParams(Ui.dp(a, 176), Ui.dp(a, 176)));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Ui.dp(a, 206), Ui.dp(a, 206));
+        hero.addView(stage, slp);
+
+        // Появление с пружинкой, затем лёгкое покачивание.
+        dog.setScaleX(0.78f);
+        dog.setScaleY(0.78f);
+        dog.setAlpha(0f);
+        AnimatorSet entrance = new AnimatorSet();
+        entrance.playTogether(
+                ObjectAnimator.ofFloat(dog, "scaleX", 0.78f, 1f),
+                ObjectAnimator.ofFloat(dog, "scaleY", 0.78f, 1f),
+                ObjectAnimator.ofFloat(dog, "alpha", 0f, 1f));
+        entrance.setDuration(650);
+        entrance.setInterpolator(new OvershootInterpolator(1.7f));
+        entrance.start();
+        ObjectAnimator bob = ObjectAnimator.ofFloat(dog, "translationY", 0f, -Ui.dp(a, 7));
+        bob.setDuration(1200);
+        bob.setStartDelay(700);
+        bob.setRepeatCount(ValueAnimator.INFINITE);
+        bob.setRepeatMode(ValueAnimator.REVERSE);
+        bob.start();
 
         TextView title = Ui.text(a, "ToBe", 25, Ui.TEXT, true);
         title.setGravity(Gravity.CENTER);
@@ -207,12 +239,58 @@ public final class ToBeTab {
     static class MascotView extends View {
         private final Paint p = new Paint();
         private final int accent;
+        private float tailPhase = 0f;
+        private boolean blinking = false;
+        private ValueAnimator tailAnim;
+
+        private final Runnable blinkTask = new Runnable() {
+            @Override
+            public void run() {
+                if (!isAttachedToWindow()) return;
+                blinking = true;
+                invalidate();
+                postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        blinking = false;
+                        invalidate();
+                        postDelayed(blinkTask, 2800);
+                    }
+                }, 150);
+            }
+        };
 
         MascotView(Context c) {
             super(c);
             setWillNotDraw(false);
             p.setAntiAlias(false);
             accent = ThemeManager.accent(c);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (tailAnim == null) {
+                tailAnim = ValueAnimator.ofFloat(-1f, 1f);
+                tailAnim.setDuration(620);
+                tailAnim.setRepeatCount(ValueAnimator.INFINITE);
+                tailAnim.setRepeatMode(ValueAnimator.REVERSE);
+                tailAnim.addUpdateListener(a -> {
+                    tailPhase = (Float) a.getAnimatedValue();
+                    invalidate();
+                });
+            }
+            tailAnim.start();
+            removeCallbacks(blinkTask);
+            postDelayed(blinkTask, 2200);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (tailAnim != null) tailAnim.cancel();
+            removeCallbacks(blinkTask);
+            blinking = false;
+            super.onDetachedFromWindow();
         }
 
         @Override
@@ -231,9 +309,10 @@ public final class ToBeTab {
 
             int white = 0xFFFFFFFF, ink = 0xFF2B2118;
             int cream = 0xFFE8D9AD;
-            // хвост и лапы
-            rect(canvas, ox, oy, g, 16, 11, 2, 2, white);
-            rect(canvas, ox, oy, g, 17, 10, 2, 2, white);
+            // хвост и лапы (хвост виляет)
+            int wag = Math.round(tailPhase);
+            rect(canvas, ox, oy, g, 16, 11 + wag, 2, 2, white);
+            rect(canvas, ox, oy, g, 17, 10 + wag, 2, 2, white);
             rect(canvas, ox, oy, g, 6, 17, 3, 2, white);
             rect(canvas, ox, oy, g, 11, 17, 3, 2, white);
             // туловище
@@ -248,9 +327,10 @@ public final class ToBeTab {
             // щёчки
             rect(canvas, ox, oy, g, 5, 10, 1, 1, 0xFFFFC4C9);
             rect(canvas, ox, oy, g, 14, 10, 1, 1, 0xFFFFC4C9);
-            // глаза (без бликов, чтобы морда была доброй)
-            rect(canvas, ox, oy, g, 7, 8, 2, 2, ink);
-            rect(canvas, ox, oy, g, 13, 8, 2, 2, ink);
+            // глаза (без бликов, чтобы морда была доброй); моргают
+            int eh = blinking ? 1 : 2;
+            rect(canvas, ox, oy, g, 7, blinking ? 9 : 8, 2, eh, ink);
+            rect(canvas, ox, oy, g, 13, blinking ? 9 : 8, 2, eh, ink);
             // нос
             rect(canvas, ox, oy, g, 10, 11, 2, 1, ink);
             // улыбка и язык

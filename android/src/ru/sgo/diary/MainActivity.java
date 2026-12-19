@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
         }
         studentId = Store.getLong(this, "studentId", -1);
         weekStart = mondayOf(Calendar.getInstance());
+        PrivacyConsent.ensure(this, null);
 
         bindViews();
         ThemeManager.applyWindow(this);
