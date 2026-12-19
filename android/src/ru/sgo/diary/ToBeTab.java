@@ -6,6 +6,7 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.view.animation.OvershootInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -30,6 +31,10 @@ public final class ToBeTab {
     }
 
     public static void render(Activity a, LinearLayout list) {
+        render(a, list, -1);
+    }
+
+    private static void render(Activity a, LinearLayout list, long animateId) {
         if (a == null || list == null) return;
         list.removeAllViews();
         JSONArray debts = load(a);
@@ -116,9 +121,11 @@ public final class ToBeTab {
             for (int i = 0; i < debts.length(); i++) {
                 JSONObject d = debts.optJSONObject(i);
                 if (d == null) continue;
-                list.addView(debtCard(a, list, d, i));
+                View card = debtCard(a, list, d, i);
+                list.addView(card);
+                if (d.optLong("id", 0) == animateId) animateIn(a, card);
             }
-            TextView hint = Ui.text(a, "Нажми на строку, когда исправишь долг. Он исчезнет из списка. Данные хранятся только на этом устройстве.",
+            TextView hint = Ui.text(a, "Нажми «Исправить», когда закроешь долг. Кнопка «Удалить» убирает запись насовсем. Данные хранятся только на этом устройстве.",
                     11, Ui.SECONDARY, false);
             hint.setPadding(Ui.dp(a, 4), Ui.dp(a, 12), Ui.dp(a, 4), 0);
             hint.setLineSpacing(Ui.dp(a, 2), 1f);
@@ -130,14 +137,16 @@ public final class ToBeTab {
         final long id = d.optLong("id", 0);
         String text = d.optString("text", "");
         LinearLayout card = Ui.card(a);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setClickable(true);
+        card.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout top = new LinearLayout(a);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView num = Ui.text(a, String.valueOf(index + 1), 13, ThemeManager.accent(a), true);
         num.setGravity(Gravity.CENTER);
         num.setBackground(Ui.round(a, ThemeManager.light(a), 12));
-        card.addView(num, new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34)));
+        top.addView(num, new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34)));
 
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -146,15 +155,33 @@ public final class ToBeTab {
         TextView t = Ui.text(a, text, 15, Ui.TEXT, false);
         t.setLineSpacing(Ui.dp(a, 2), 1f);
         col.addView(t);
-        col.addView(Ui.text(a, "Нажми, когда исправишь", 10, Ui.SECONDARY, false));
-        card.addView(col);
+        col.addView(Ui.text(a, "Долг ждёт решения", 10, Ui.SECONDARY, false));
+        top.addView(col);
+        card.addView(top);
 
-        TextView done = Ui.text(a, "✓", 20, Ui.GREEN, true);
-        done.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 2), Ui.dp(a, 6));
-        done.setOnClickListener(v -> close(a, list, id));
-        card.addView(done);
+        LinearLayout actions = new LinearLayout(a);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(0, Ui.dp(a, 12), 0, 0);
 
-        card.setOnClickListener(v -> close(a, list, id));
+        TextView fix = Ui.text(a, "✓  Исправить", 13, Ui.GREEN, true);
+        fix.setGravity(Gravity.CENTER);
+        fix.setBackground(Ui.round(a, 0x2242B883, 12));
+        fix.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
+        fix.setOnClickListener(v -> animateOut(a, list, card, id, true));
+        actions.addView(fix, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView del = Ui.text(a, "Удалить", 13, Ui.RED, true);
+        del.setGravity(Gravity.CENTER);
+        del.setBackground(Ui.round(a, 0x22E05252, 12));
+        del.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.leftMargin = Ui.dp(a, 8);
+        del.setLayoutParams(dlp);
+        del.setOnClickListener(v -> confirmDelete(a, list, card, id));
+        actions.addView(del);
+        card.addView(actions);
+
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Ui.dp(a, 10);
@@ -188,12 +215,13 @@ public final class ToBeTab {
                 try {
                     JSONArray arr = load(a);
                     JSONObject item = new JSONObject();
-                    item.put("id", System.currentTimeMillis());
+                    final long newId = System.currentTimeMillis();
+                    item.put("id", newId);
                     item.put("text", text);
                     arr.put(item);
                     Store.set(a, KEY, arr.toString());
                     dlg.dismiss();
-                    render(a, list);
+                    render(a, list, newId);
                 } catch (Exception e) {
                     Toast.makeText(a, "Не получилось сохранить", Toast.LENGTH_SHORT).show();
                 }
@@ -206,24 +234,49 @@ public final class ToBeTab {
         dlg.show();
     }
 
-    private static void close(Activity a, LinearLayout list, long id) {
+    private static void animateIn(Activity a, View v) {
+        v.setAlpha(0f);
+        v.setScaleX(0.88f);
+        v.setScaleY(0.88f);
+        v.setTranslationY(-Ui.dp(a, 18));
+        v.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setDuration(430).setInterpolator(new OvershootInterpolator(1.4f)).start();
+    }
+
+    private static void animateOut(final Activity a, final LinearLayout list,
+                                   final View card, final long id, final boolean fixed) {
+        if (card == null) return;
+        card.setEnabled(false);
+        card.animate().alpha(0f).scaleX(0.9f).scaleY(0.9f)
+                .translationX(Ui.dp(a, fixed ? 34 : -34))
+                .setDuration(230).setInterpolator(new DecelerateInterpolator())
+                .withEndAction(() -> {
+                    removeDebt(a, id);
+                    Toast.makeText(a, fixed ? "Долг исправлен" : "Долг удалён", Toast.LENGTH_SHORT).show();
+                    render(a, list);
+                }).start();
+    }
+
+    private static void confirmDelete(final Activity a, final LinearLayout list,
+                                      final View card, final long id) {
+        new AlertDialog.Builder(a)
+                .setTitle("Удалить долг?")
+                .setMessage("Запись исчезнет из списка. Отменить это будет нельзя.")
+                .setPositiveButton("Удалить", (d, w) -> animateOut(a, list, card, id, false))
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private static void removeDebt(Activity a, long id) {
         JSONArray old = load(a);
         JSONArray out = new JSONArray();
-        boolean removed = false;
         for (int i = 0; i < old.length(); i++) {
             JSONObject d = old.optJSONObject(i);
             if (d == null) continue;
-            if (d.optLong("id", 0) == id) {
-                removed = true;
-                continue;
-            }
+            if (d.optLong("id", 0) == id) continue;
             out.put(d);
         }
-        if (removed) {
-            Store.set(a, KEY, out.toString());
-            Toast.makeText(a, "Долг закрыт", Toast.LENGTH_SHORT).show();
-            render(a, list);
-        }
+        Store.set(a, KEY, out.toString());
     }
 
     private static JSONArray load(Activity a) {
