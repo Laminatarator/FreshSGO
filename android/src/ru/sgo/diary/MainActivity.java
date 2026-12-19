@@ -82,6 +82,10 @@ public class MainActivity extends Activity {
     private android.animation.ObjectAnimator spinAnimator;
     private View menuButtonView;
     private LinearLayout navMail;
+    private LinearLayout navToBe;
+    private ScrollView tobePage;
+    private LinearLayout tobeList;
+    private TextView navToBeLabel;
     private LinearLayout mailPage;
     private ScrollView mailScroll;
     private LinearLayout mailList;
@@ -161,7 +165,7 @@ public class MainActivity extends Activity {
                 float dx = e2.getX() - e1.getX();
                 float dy = e2.getY() - e1.getY();
                 if (Math.abs(dx) > Ui.dp(MainActivity.this, 70) && Math.abs(dx) > Math.abs(dy) * 1.6f) {
-                    if (dx < 0 && tab < 3) {
+                    if (dx < 0 && tab < 4) {
                         selectTabAnimated(tab + 1);
                         return true;
                     }
@@ -198,6 +202,7 @@ public class MainActivity extends Activity {
         navMarks.setBackground(Ui.round(this, tab == 1 ? ThemeManager.light(this) : 0x00000000, 18));
         navAnn.setBackground(Ui.round(this, tab == 2 ? ThemeManager.light(this) : 0x00000000, 18));
         navMail.setBackground(Ui.round(this, tab == 3 ? ThemeManager.light(this) : 0x00000000, 18));
+        navToBe.setBackground(Ui.round(this, tab == 4 ? ThemeManager.light(this) : 0x00000000, 18));
         styleMailTabs();
         findViewById(R.id.weekToday).setBackground(Ui.round(this, ThemeManager.light(this), 18));
         if (loading) {
@@ -230,6 +235,10 @@ public class MainActivity extends Activity {
         navMarks = findViewById(R.id.navMarks);
         navAnn = findViewById(R.id.navAnn);
         navMail = findViewById(R.id.navMail);
+        navToBe = findViewById(R.id.navToBe);
+        tobePage = findViewById(R.id.tobePage);
+        tobeList = findViewById(R.id.tobeList);
+        navToBeLabel = findViewById(R.id.navToBeLabel);
         mailPage = findViewById(R.id.mailPage);
         mailScroll = findViewById(R.id.mailScroll);
         mailList = findViewById(R.id.mailList);
@@ -249,6 +258,7 @@ public class MainActivity extends Activity {
         pressScale(navMarks);
         pressScale(navAnn);
         pressScale(navMail);
+        pressScale(navToBe);
         refreshButton.setOnClickListener(v -> refreshAll(true));
         menuButtonView.setOnClickListener(v -> showMenu());
         findViewById(R.id.weekPrev).setOnClickListener(v -> shiftWeek(-7));
@@ -264,6 +274,7 @@ public class MainActivity extends Activity {
         navMarks.setOnClickListener(v -> selectTabAnimated(1));
         navAnn.setOnClickListener(v -> selectTabAnimated(2));
         navMail.setOnClickListener(v -> selectTabAnimated(3));
+        navToBe.setOnClickListener(v -> selectTabAnimated(4));
         mailInboxTab.setOnClickListener(v -> switchMailBox("INBOX"));
         mailSentTab.setOnClickListener(v -> switchMailBox("SENT"));
         mailCompose.setOnClickListener(v -> startActivity(new Intent(this, MailComposeActivity.class)));
@@ -298,7 +309,7 @@ public class MainActivity extends Activity {
     }
 
     private View pageFor(int index) {
-        return index == 0 ? diaryPage : (index == 1 ? marksScroll : (index == 2 ? annScroll : mailPage));
+        return index == 0 ? diaryPage : (index == 1 ? marksScroll : (index == 2 ? annScroll : (index == 3 ? mailPage : tobePage)));
     }
 
     private void selectTabAnimated(int index) {
@@ -310,7 +321,7 @@ public class MainActivity extends Activity {
         View newPage = pageFor(index);
         float width = getResources().getDisplayMetrics().widthPixels;
         applyTabState(index);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             View v = pageFor(i);
             if (v != oldPage && v != newPage) {
                 v.setVisibility(View.GONE);
@@ -451,7 +462,7 @@ public class MainActivity extends Activity {
 
     private void selectTab(int index) {
         applyTabState(index);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             View v = pageFor(i);
             v.setVisibility(i == index ? View.VISIBLE : View.GONE);
             v.setTranslationX(0f);
@@ -466,18 +477,22 @@ public class MainActivity extends Activity {
         navMarks.setBackground(Ui.round(this, index == 1 ? ThemeManager.light(this) : 0x00000000, 18));
         navAnn.setBackground(Ui.round(this, index == 2 ? ThemeManager.light(this) : 0x00000000, 18));
         navMail.setBackground(Ui.round(this, index == 3 ? ThemeManager.light(this) : 0x00000000, 18));
+        navToBe.setBackground(Ui.round(this, index == 4 ? ThemeManager.light(this) : 0x00000000, 18));
         navDiary.setSelected(index == 0);
         navMarks.setSelected(index == 1);
         navAnn.setSelected(index == 2);
         navMail.setSelected(index == 3);
+        navToBe.setSelected(index == 4);
         navDiaryLabel.setTextColor(index == 0 ? Ui.TEXT : Ui.SECONDARY);
         navMarksLabel.setTextColor(index == 1 ? Ui.TEXT : Ui.SECONDARY);
         navAnnLabel.setTextColor(index == 2 ? Ui.TEXT : Ui.SECONDARY);
         navMailLabel.setTextColor(index == 3 ? Ui.TEXT : Ui.SECONDARY);
+        navToBeLabel.setTextColor(index == 4 ? Ui.TEXT : Ui.SECONDARY);
         navDiaryLabel.setTypeface(index == 0 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         navMarksLabel.setTypeface(index == 1 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         navAnnLabel.setTypeface(index == 2 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         navMailLabel.setTypeface(index == 3 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        navToBeLabel.setTypeface(index == 4 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
 
         if (index == 2 && announcements.length() > 0) {
             String max = "";
@@ -500,6 +515,9 @@ public class MainActivity extends Activity {
         }
         if (index == 3 && mailList.getChildCount() == 0) {
             loadMail(mailBox);
+        }
+        if (index == 4) {
+            ToBeTab.render(this, tobeList);
         }
     }
 
@@ -565,7 +583,7 @@ public class MainActivity extends Activity {
                 float dx = e2.getX() - e1.getX();
                 float dy = e2.getY() - e1.getY();
                 if (Math.abs(dx) > Ui.dp(MainActivity.this, 70) && Math.abs(dx) > Math.abs(dy) * 1.6f) {
-                    if (dx < 0 && tab < 3) {
+                    if (dx < 0 && tab < 4) {
                         selectTabAnimated(tab + 1);
                         return true;
                     }

@@ -1,0 +1,270 @@
+package ru.sgo.diary;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Вкладка ToBe: маскот-пёс и личные долги, которые нужно исправить. */
+public final class ToBeTab {
+
+    private static final String KEY = "tobeDebts";
+
+    private ToBeTab() {
+    }
+
+    public static void render(Activity a, LinearLayout list) {
+        if (a == null || list == null) return;
+        list.removeAllViews();
+        JSONArray debts = load(a);
+
+        LinearLayout hero = Ui.card(a);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER_HORIZONTAL);
+        hero.setPadding(Ui.dp(a, 16), Ui.dp(a, 16), Ui.dp(a, 16), Ui.dp(a, 18));
+
+        MascotView dog = new MascotView(a);
+        hero.addView(dog, new LinearLayout.LayoutParams(Ui.dp(a, 170), Ui.dp(a, 170)));
+
+        TextView title = Ui.text(a, "ToBe", 25, Ui.TEXT, true);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, Ui.dp(a, 2), 0, 0);
+        hero.addView(title);
+
+        TextView speech = Ui.text(a,
+                "Привет! Я Тоби. Записывай сюда свои долги — и мы разберёмся с ними по одному.",
+                13, Ui.SECONDARY, false);
+        speech.setGravity(Gravity.CENTER);
+        speech.setPadding(Ui.dp(a, 10), Ui.dp(a, 6), Ui.dp(a, 10), 0);
+        speech.setLineSpacing(Ui.dp(a, 2), 1f);
+        hero.addView(speech);
+        list.addView(hero);
+
+        TextView add = Ui.text(a, "＋  Добавить долг", 15, ThemeManager.onAccent(a), true);
+        add.setGravity(Gravity.CENTER);
+        add.setBackground(Ui.round(a, ThemeManager.accent(a), 14));
+        int ap = Ui.dp(a, 14);
+        add.setPadding(ap, ap, ap, ap);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = Ui.dp(a, 14);
+        add.setLayoutParams(alp);
+        add.setOnClickListener(v -> showAdd(a, list));
+        list.addView(add);
+
+        TextView section = Ui.text(a, debts.length() == 0
+                        ? "Долгов пока нет" : "Мои долги · " + debts.length(),
+                12, Ui.SECONDARY, true);
+        section.setPadding(Ui.dp(a, 4), Ui.dp(a, 18), 0, Ui.dp(a, 6));
+        list.addView(section);
+
+        if (debts.length() == 0) {
+            LinearLayout empty = Ui.card(a);
+            empty.setOrientation(LinearLayout.VERTICAL);
+            empty.addView(Ui.text(a, "Чисто!", 16, Ui.TEXT, true));
+            TextView h = Ui.text(a, "Пока здесь пусто. Добавь то, что давно хочешь исправить: несданное задание, долг по предмету или просто дело, до которого не доходят руки.",
+                    13, Ui.SECONDARY, false);
+            h.setPadding(0, Ui.dp(a, 6), 0, 0);
+            h.setLineSpacing(Ui.dp(a, 2), 1f);
+            empty.addView(h);
+            list.addView(empty);
+        } else {
+            for (int i = 0; i < debts.length(); i++) {
+                JSONObject d = debts.optJSONObject(i);
+                if (d == null) continue;
+                list.addView(debtCard(a, list, d, i));
+            }
+            TextView hint = Ui.text(a, "Нажми на строку, когда исправишь долг. Он исчезнет из списка. Данные хранятся только на этом устройстве.",
+                    11, Ui.SECONDARY, false);
+            hint.setPadding(Ui.dp(a, 4), Ui.dp(a, 12), Ui.dp(a, 4), 0);
+            hint.setLineSpacing(Ui.dp(a, 2), 1f);
+            list.addView(hint);
+        }
+    }
+
+    private static View debtCard(Activity a, LinearLayout list, JSONObject d, int index) {
+        final long id = d.optLong("id", 0);
+        String text = d.optString("text", "");
+        LinearLayout card = Ui.card(a);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setClickable(true);
+
+        TextView num = Ui.text(a, String.valueOf(index + 1), 13, ThemeManager.accent(a), true);
+        num.setGravity(Gravity.CENTER);
+        num.setBackground(Ui.round(a, ThemeManager.light(a), 12));
+        card.addView(num, new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34)));
+
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Ui.dp(a, 12), 0, 0, 0);
+        col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView t = Ui.text(a, text, 15, Ui.TEXT, false);
+        t.setLineSpacing(Ui.dp(a, 2), 1f);
+        col.addView(t);
+        col.addView(Ui.text(a, "Нажми, когда исправишь", 10, Ui.SECONDARY, false));
+        card.addView(col);
+
+        TextView done = Ui.text(a, "✓", 20, Ui.GREEN, true);
+        done.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 2), Ui.dp(a, 6));
+        done.setOnClickListener(v -> close(a, list, id));
+        card.addView(done);
+
+        card.setOnClickListener(v -> close(a, list, id));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(a, 10);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
+    private static void showAdd(final Activity a, final LinearLayout list) {
+        final EditText input = new EditText(a);
+        input.setHint("Например: сдать историю до пятницы");
+        input.setTextColor(Ui.TEXT);
+        input.setHintTextColor(Ui.SECONDARY);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setMinLines(2);
+        input.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
+
+        final AlertDialog dlg = new AlertDialog.Builder(a)
+                .setTitle("Новый долг")
+                .setView(input)
+                .setPositiveButton("Добавить", null)
+                .setNegativeButton("Отмена", null)
+                .create();
+        dlg.setOnShowListener(d -> {
+            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String text = input.getText().toString().trim();
+                if (text.isEmpty()) {
+                    input.setError("Напиши, что нужно исправить");
+                    return;
+                }
+                try {
+                    JSONArray arr = load(a);
+                    JSONObject item = new JSONObject();
+                    item.put("id", System.currentTimeMillis());
+                    item.put("text", text);
+                    arr.put(item);
+                    Store.set(a, KEY, arr.toString());
+                    dlg.dismiss();
+                    render(a, list);
+                } catch (Exception e) {
+                    Toast.makeText(a, "Не получилось сохранить", Toast.LENGTH_SHORT).show();
+                }
+            });
+            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(ThemeManager.accent(a));
+            dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(ThemeManager.accent(a));
+            dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+            input.requestFocus();
+        });
+        dlg.show();
+    }
+
+    private static void close(Activity a, LinearLayout list, long id) {
+        JSONArray old = load(a);
+        JSONArray out = new JSONArray();
+        boolean removed = false;
+        for (int i = 0; i < old.length(); i++) {
+            JSONObject d = old.optJSONObject(i);
+            if (d == null) continue;
+            if (d.optLong("id", 0) == id) {
+                removed = true;
+                continue;
+            }
+            out.put(d);
+        }
+        if (removed) {
+            Store.set(a, KEY, out.toString());
+            Toast.makeText(a, "Долг закрыт", Toast.LENGTH_SHORT).show();
+            render(a, list);
+        }
+    }
+
+    private static JSONArray load(Activity a) {
+        try {
+            String raw = Store.get(a, KEY, "[]");
+            if (raw != null && !raw.isEmpty()) return new JSONArray(raw);
+        } catch (Exception ignored) {
+        }
+        return new JSONArray();
+    }
+
+    /** Оригинальный пиксельный пёс-маскот (не копия чужого спрайта). */
+    static class MascotView extends View {
+        private final Paint p = new Paint();
+        private final int accent;
+
+        MascotView(Context c) {
+            super(c);
+            setWillNotDraw(false);
+            p.setAntiAlias(false);
+            accent = ThemeManager.accent(c);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight();
+            float r = Math.min(w, h) * 0.48f;
+            p.setColor(0xFFFFF0B5);
+            p.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(w / 2f, h / 2f, r, p);
+
+            float g = Math.min(w, h) / 20f;
+            float ox = (w - 20 * g) / 2f, oy = (h - 20 * g) / 2f;
+
+            p.setColor(0x22000000);
+            canvas.drawRect(ox + 5 * g, oy + 19 * g, ox + 15 * g, oy + 20 * g, p);
+
+            int white = 0xFFFFFFFF, ink = 0xFF2B2118;
+            int cream = 0xFFE8D9AD;
+            // хвост и лапы
+            rect(canvas, ox, oy, g, 16, 11, 2, 2, white);
+            rect(canvas, ox, oy, g, 17, 10, 2, 2, white);
+            rect(canvas, ox, oy, g, 6, 17, 3, 2, white);
+            rect(canvas, ox, oy, g, 11, 17, 3, 2, white);
+            // туловище
+            rect(canvas, ox, oy, g, 5, 13, 10, 5, white);
+            // висячие уши
+            rect(canvas, ox, oy, g, 2, 4, 3, 6, white);
+            rect(canvas, ox, oy, g, 15, 4, 3, 6, white);
+            rect(canvas, ox, oy, g, 3, 6, 1, 3, cream);
+            rect(canvas, ox, oy, g, 16, 6, 1, 3, cream);
+            // голова
+            rect(canvas, ox, oy, g, 4, 4, 12, 10, white);
+            // щёчки
+            rect(canvas, ox, oy, g, 5, 10, 1, 1, 0xFFFFC4C9);
+            rect(canvas, ox, oy, g, 14, 10, 1, 1, 0xFFFFC4C9);
+            // глаза (без бликов, чтобы морда была доброй)
+            rect(canvas, ox, oy, g, 7, 8, 2, 2, ink);
+            rect(canvas, ox, oy, g, 13, 8, 2, 2, ink);
+            // нос
+            rect(canvas, ox, oy, g, 10, 11, 2, 1, ink);
+            // улыбка и язык
+            rect(canvas, ox, oy, g, 9, 12, 1, 1, ink);
+            rect(canvas, ox, oy, g, 12, 12, 1, 1, ink);
+            rect(canvas, ox, oy, g, 10, 12, 2, 3, 0xFFE86A6A);
+            // ошейник с биркой
+            rect(canvas, ox, oy, g, 5, 13, 10, 1, accent);
+            rect(canvas, ox, oy, g, 10, 14, 2, 2, 0xFFFFD65A);
+        }
+
+        private void rect(Canvas c, float ox, float oy, float g, int x, int y, int w, int h, int color) {
+            p.setColor(color);
+            c.drawRect(ox + x * g, oy + y * g, ox + (x + w) * g, oy + (y + h) * g, p);
+        }
+    }
+}

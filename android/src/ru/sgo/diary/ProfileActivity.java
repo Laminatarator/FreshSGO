@@ -124,6 +124,10 @@ public class ProfileActivity extends Activity {
 
         autoUpdateValue = addActionRow("Автообновление", autoUpdateLabel(), v -> toggleAutoUpdate());
         addActionRow("Проверить обновления", "сейчас", v -> VersionCheck.check(this));
+        addActionRow("Политика конфиденциальности", "документ",
+                v -> startActivity(new Intent(this, LegalActivity.class).putExtra("doc", "privacy")));
+        addActionRow("Условия использования", "документ",
+                v -> startActivity(new Intent(this, LegalActivity.class).putExtra("doc", "terms")));
         // Токен для сервера друзей берём здесь, а не на старте приложения:
         // за пределы устройства он уходит только при работе с этой функцией.
         FriendAuth.ensure(this, this::loadVisibility);

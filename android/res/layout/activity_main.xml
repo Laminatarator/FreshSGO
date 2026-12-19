@@ -320,6 +320,24 @@
                     android:paddingBottom="20dp" />
             </ScrollView>
         </LinearLayout>
+        <ScrollView
+            android:id="@+id/tobePage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:id="@+id/tobeList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="24dp" />
+        </ScrollView>
+
 <LinearLayout
             android:id="@+id/loadingBox"
             android:layout_width="match_parent"
@@ -467,6 +485,34 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Почта"
+                android:textColor="#7A7059"
+                android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/navToBe"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="4dp"
+            android:layout_marginRight="4dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="@drawable/bg_navitem"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/navToBeIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🐾"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/navToBeLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ToBe"
                 android:textColor="#7A7059"
                 android:textSize="11sp" />
         </LinearLayout>
