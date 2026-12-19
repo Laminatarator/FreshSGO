@@ -55,6 +55,10 @@ public class LoginActivity extends Activity {
         }
         setContentView(R.layout.activity_login);
         ThemeManager.apply(this);
+        if (savedInstanceState == null && !"1".equals(Store.get(this, "welcomeBeforeLoginV1", ""))) {
+            Store.set(this, "welcomeBeforeLoginV1", "1");
+            Help.showBeforeLogin(this);
+        }
 
         schoolView = findViewById(R.id.schoolView);
         loginEdit = findViewById(R.id.loginEdit);

@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
         bindViews();
         ThemeManager.applyWindow(this);
         Store.migrateSensitive(this);
-        showBetaNotice();
+        Tutorial.maybeShow(this);
         VersionCheck.check(this);
         // FriendAuth.ensure здесь намеренно НЕ вызывается: токен СГО уходит на сервер
         // только когда пользователь сам открывает «Друзья» (FriendsActivity).
@@ -404,14 +404,6 @@ public class MainActivity extends Activity {
         }
         dateLine.setText(dateText);
         studentName.setOnClickListener(v -> showStudentPicker());
-    }
-
-    private void showBetaNotice() {
-        if ("1".equals(Store.get(this, "betaShownV3", ""))) {
-            return;
-        }
-        Store.set(this, "betaShownV3", "1");
-        Help.show(this);
     }
 
     private void applyAvatar() {

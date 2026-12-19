@@ -119,9 +119,6 @@ public class ProfileActivity extends Activity {
         }
         addRow("ID пользователя", String.valueOf(Store.getLong(this, "userId", 0)), false);
 
-        final long myId = Store.getLong(this, "userId", 0);
-        addActionRow("Показать QR-код", "открыть", v -> showQr(myId));
-        addActionRow("Друзья", "список", v -> startActivity(new Intent(this, FriendsActivity.class)));
         addActionRow("Статистика класса", "диаграммы", v -> startActivity(new Intent(this, ClassStatsActivity.class)));
         visibilityValue = addActionRow("Кто видит мои оценки", "…", v -> chooseVisibility());
 
@@ -135,19 +132,13 @@ public class ProfileActivity extends Activity {
                 Ui.SECONDARY, false);
         footer.setPadding(0, Ui.dp(this, 10), 0, 0);
         info.addView(footer);
-        TextView bugButton = Ui.text(this, "Отчет об ошибке", 15,
-                ThemeManager.onAccent(this), true);
-        bugButton.setGravity(Gravity.CENTER);
-        bugButton.setBackground(Ui.round(this, ThemeManager.accent(this), 14));
-        int bp = Ui.dp(this, 14);
-        bugButton.setPadding(bp, bp, bp, bp);
-        LinearLayout.LayoutParams bugLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        bugLp.topMargin = Ui.dp(this, 18);
-        bugButton.setLayoutParams(bugLp);
+        TextView friendsButton = bottomButton("Друзья");
+        friendsButton.setOnClickListener(v -> startActivity(new Intent(this, FriendsActivity.class)));
+        TextView bugButton = bottomButton("Отчет об ошибке");
         bugButton.setOnClickListener(v -> BugReport.show(this));
         LinearLayout bugBody = findViewById(R.id.profileBody);
         if (bugBody != null) {
+            bugBody.addView(friendsButton);
             bugBody.addView(bugButton);
         }
 
@@ -295,6 +286,19 @@ public class ProfileActivity extends Activity {
         box.addView(hint);
         Ui.dialog(activity, "Мой QR-код", null, box, "Закрыть", null, null).show();
         }
+
+    private TextView bottomButton(String label) {
+        TextView b = Ui.text(this, label, 15, ThemeManager.onAccent(this), true);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(Ui.round(this, ThemeManager.accent(this), 14));
+        int p = Ui.dp(this, 14);
+        b.setPadding(p, p, p, p);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(this, 10);
+        b.setLayoutParams(lp);
+        return b;
+    }
 
     private void chooseVisibility() {
         final String[] values = {"friends", "classmates", "nobody"};

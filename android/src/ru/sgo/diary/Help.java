@@ -10,6 +10,15 @@ public final class Help {
     }
 
     public static void show(Activity activity) {
+        show(activity, true);
+    }
+
+    /** Приветственная плашка до входа в аккаунт: без запуска туториала по экрану дневника. */
+    public static void showBeforeLogin(Activity activity) {
+        show(activity, false);
+    }
+
+    private static void show(Activity activity, final boolean tutorial) {
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("FreshSGO — бета-версия")
                 .setMessage("Это бета-версия приложения: что-то может работать нестабильно.\n\n"
@@ -17,9 +26,8 @@ public final class Help {
                         + "«Отчет об ошибке». Отчёт уходит разработчику вместе с версией приложения "
                         + "и вашим ID.\n\n"
                         + "Добавляя школу, вводите только тип учреждения без номера — например, "
-                        + "«МОУ СШ» или «МБОУ СОШ» — и выбирайте нужную школу из списка.\n\n"
-                        + "Скоро в приложении появятся функции ИИ.")
-                .setPositiveButton("Понятно", (d, w) -> Tutorial.maybeShow(activity))
+                        + "«МОУ СШ» или «МБОУ СОШ» — и выбирайте нужную школу из списка.")
+                .setPositiveButton("Понятно", (d, w) -> { if (tutorial) Tutorial.maybeShow(activity); })
                 .setNegativeButton("Отчет об ошибке", (d, w) -> BugReport.show(activity))
                 .create();
         dialog.setOnShowListener(d -> {
