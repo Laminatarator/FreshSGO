@@ -2,6 +2,12 @@ package ru.sgo.diary;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.animation.AnimatorListenerAdapter;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.widget.FrameLayout;
+import java.util.ArrayList;
+import java.util.Random;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
@@ -125,7 +131,7 @@ public final class ToBeTab {
                 list.addView(card);
                 if (d.optLong("id", 0) == animateId) animateIn(a, card);
             }
-            TextView hint = Ui.text(a, "Нажми «Исправить», когда закроешь долг. Кнопка «Удалить» убирает запись насовсем. Данные хранятся только на этом устройстве.",
+            TextView hint = Ui.text(a, "Нажми «Исправлено», когда закроешь долг. Запись рассыплется на пиксели и исчезнет. Данные хранятся только на этом устройстве.",
                     11, Ui.SECONDARY, false);
             hint.setPadding(Ui.dp(a, 4), Ui.dp(a, 12), Ui.dp(a, 4), 0);
             hint.setLineSpacing(Ui.dp(a, 2), 1f);
@@ -163,23 +169,13 @@ public final class ToBeTab {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setPadding(0, Ui.dp(a, 12), 0, 0);
 
-        TextView fix = Ui.text(a, "✓  Исправить", 13, Ui.GREEN, true);
+        TextView fix = Ui.text(a, "✓  Исправлено", 13, Ui.GREEN, true);
         fix.setGravity(Gravity.CENTER);
         fix.setBackground(Ui.round(a, 0x2242B883, 12));
         fix.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
-        fix.setOnClickListener(v -> animateOut(a, list, card, id, true));
-        actions.addView(fix, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView del = Ui.text(a, "Удалить", 13, Ui.RED, true);
-        del.setGravity(Gravity.CENTER);
-        del.setBackground(Ui.round(a, 0x22E05252, 12));
-        del.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dlp.leftMargin = Ui.dp(a, 8);
-        del.setLayoutParams(dlp);
-        del.setOnClickListener(v -> confirmDelete(a, list, card, id));
-        actions.addView(del);
+        fix.setOnClickListener(v -> startPixelBurst(a, list, card, id));
+        actions.addView(fix, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(actions);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -243,28 +239,42 @@ public final class ToBeTab {
                 .setDuration(430).setInterpolator(new OvershootInterpolator(1.4f)).start();
     }
 
-    private static void animateOut(final Activity a, final LinearLayout list,
-                                   final View card, final long id, final boolean fixed) {
+    private static void startPixelBurst(final Activity a, final LinearLayout list,
+                                       final View card, final long id) {
         if (card == null) return;
-        card.setEnabled(false);
-        card.animate().alpha(0f).scaleX(0.9f).scaleY(0.9f)
-                .translationX(Ui.dp(a, fixed ? 34 : -34))
-                .setDuration(230).setInterpolator(new DecelerateInterpolator())
-                .withEndAction(() -> {
-                    removeDebt(a, id);
-                    Toast.makeText(a, fixed ? "Долг исправлен" : "Долг удалён", Toast.LENGTH_SHORT).show();
-                    render(a, list);
-                }).start();
-    }
-
-    private static void confirmDelete(final Activity a, final LinearLayout list,
-                                      final View card, final long id) {
-        new AlertDialog.Builder(a)
-                .setTitle("Удалить долг?")
-                .setMessage("Запись исчезнет из списка. Отменить это будет нельзя.")
-                .setPositiveButton("Удалить", (d, w) -> animateOut(a, list, card, id, false))
-                .setNegativeButton("Отмена", null)
-                .show();
+        if (card.getWidth() <= 0 || card.getHeight() <= 0) {
+            removeDebt(a, id);
+            render(a, list);
+            return;
+        }
+        Bitmap src = Bitmap.createBitmap(card.getWidth(), card.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(src);
+        card.draw(cv);
+        final View content = a.findViewById(android.R.id.content);
+        if (!(content instanceof FrameLayout)) {
+            src.recycle();
+            removeDebt(a, id);
+            render(a, list);
+            return;
+        }
+        FrameLayout root = (FrameLayout) content;
+        int[] loc = new int[2], rloc = new int[2];
+        card.getLocationInWindow(loc);
+        content.getLocationInWindow(rloc);
+        final PixelBurstView burst = new PixelBurstView(a, src);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(card.getWidth(), card.getHeight());
+        lp.leftMargin = loc[0] - rloc[0];
+        lp.topMargin = loc[1] - rloc[1];
+        burst.setEndAction(() -> {
+            root.removeView(burst);
+            src.recycle();
+            removeDebt(a, id);
+            Toast.makeText(a, "Долг исправлен", Toast.LENGTH_SHORT).show();
+            render(a, list);
+        });
+        root.addView(burst, lp);
+        card.setVisibility(View.INVISIBLE);
+        burst.start();
     }
 
     private static void removeDebt(Activity a, long id) {
@@ -407,6 +417,90 @@ public final class ToBeTab {
         private void rect(Canvas c, float ox, float oy, float g, int x, int y, int w, int h, int color) {
             p.setColor(color);
             c.drawRect(ox + x * g, oy + y * g, ox + (x + w) * g, oy + (y + h) * g, p);
+        }
+    }
+
+    /** Карточка долга рассыпается на квадратные пиксели и разлетается. */
+    static class PixelBurstView extends View {
+        private static class P {
+            float x, y, vx, vy, g, size, delay;
+            int color;
+        }
+
+        private final ArrayList<P> particles = new ArrayList<>();
+        private final Paint p = new Paint();
+        private final ValueAnimator anim;
+        private float progress = 0f;
+        private Runnable endAction;
+
+        PixelBurstView(Context c, Bitmap source) {
+            super(c);
+            p.setAntiAlias(false);
+            setWillNotDraw(false);
+            int w = source.getWidth(), h = source.getHeight();
+            int cell = Math.max(8, Ui.dp(c, 7));
+            Random rnd = new Random();
+            for (int y = 0; y < h; y += cell) {
+                for (int x = 0; x < w; x += cell) {
+                    int cx = Math.min(w - 1, x + cell / 2);
+                    int cy = Math.min(h - 1, y + cell / 2);
+                    int color = source.getPixel(cx, cy);
+                    if (Color.alpha(color) < 30) continue;
+                    P part = new P();
+                    part.x = x;
+                    part.y = y;
+                    part.size = cell + 1f;
+                    part.color = color;
+                    float dir = (x < w / 2) ? -1f : 1f;
+                    part.vx = dir * (0.15f + rnd.nextFloat() * 0.75f) * w + (rnd.nextFloat() - 0.5f) * w * 0.35f;
+                    part.vy = -(0.2f + rnd.nextFloat() * 0.9f) * h;
+                    part.g = (1.2f + rnd.nextFloat() * 0.9f) * h;
+                    part.delay = rnd.nextFloat() * 0.16f;
+                    particles.add(part);
+                }
+            }
+            anim = ValueAnimator.ofFloat(0f, 1f);
+            anim.setDuration(820);
+            anim.addUpdateListener(v -> {
+                progress = (Float) v.getAnimatedValue();
+                invalidate();
+            });
+            anim.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    if (endAction != null) endAction.run();
+                }
+            });
+        }
+
+        void setEndAction(Runnable r) {
+            endAction = r;
+        }
+
+        void start() {
+            anim.start();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            for (P part : particles) {
+                float tt = (progress - part.delay) / Math.max(0.01f, 1f - part.delay);
+                if (tt < 0f) tt = 0f;
+                if (tt > 1f) continue;
+                float x = part.x + part.vx * tt;
+                float y = part.y + part.vy * tt + 0.5f * part.g * tt * tt;
+                float size = part.size * (1f - 0.78f * tt);
+                p.setColor(part.color);
+                p.setAlpha(Math.max(0, Math.round(255 * (1f - tt * tt))));
+                canvas.drawRect(x, y, x + size, y + size, p);
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (anim.isStarted()) anim.cancel();
+            super.onDetachedFromWindow();
         }
     }
 }
