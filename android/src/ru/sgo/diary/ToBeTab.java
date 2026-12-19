@@ -37,10 +37,10 @@ public final class ToBeTab {
     }
 
     public static void render(Activity a, LinearLayout list) {
-        render(a, list, -1);
+        render(a, list, -1, null);
     }
 
-    private static void render(Activity a, LinearLayout list, long animateId) {
+    private static void render(Activity a, LinearLayout list, long animateId, String reaction) {
         if (a == null || list == null) return;
         list.removeAllViews();
         JSONArray debts = load(a);
@@ -80,6 +80,12 @@ public final class ToBeTab {
         bob.setRepeatCount(ValueAnimator.INFINITE);
         bob.setRepeatMode(ValueAnimator.REVERSE);
         bob.start();
+        if (reaction != null) {
+            ObjectAnimator cheer = ObjectAnimator.ofFloat(dog, "rotation", 0f, -8f, 8f, 0f);
+            cheer.setDuration(520);
+            cheer.setStartDelay(680);
+            cheer.start();
+        }
 
         TextView title = Ui.text(a, "ToBe", 25, Ui.TEXT, true);
         title.setGravity(Gravity.CENTER);
@@ -87,8 +93,8 @@ public final class ToBeTab {
         hero.addView(title);
 
         TextView speech = Ui.text(a,
-                "Привет! Я Тоби. Записывай сюда свои долги — и мы разберёмся с ними по одному.",
-                13, Ui.SECONDARY, false);
+                reaction == null ? "Привет! Я Тоби. Записывай сюда свои долги — и мы разберёмся с ними по одному." : reaction,
+                13, reaction == null ? Ui.SECONDARY : ThemeManager.accent(a), reaction != null);
         speech.setGravity(Gravity.CENTER);
         speech.setPadding(Ui.dp(a, 10), Ui.dp(a, 6), Ui.dp(a, 10), 0);
         speech.setLineSpacing(Ui.dp(a, 2), 1f);
@@ -161,6 +167,17 @@ public final class ToBeTab {
         TextView t = Ui.text(a, text, 15, Ui.TEXT, false);
         t.setLineSpacing(Ui.dp(a, 2), 1f);
         col.addView(t);
+        String subject = d.optString("subject", "");
+        if (!subject.isEmpty()) {
+            TextView sb = Ui.text(a, subject, 11, ThemeManager.accent(a), true);
+            sb.setBackground(Ui.round(a, ThemeManager.light(a), 10));
+            sb.setPadding(Ui.dp(a, 8), Ui.dp(a, 4), Ui.dp(a, 8), Ui.dp(a, 4));
+            LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sbLp.topMargin = Ui.dp(a, 6);
+            sb.setLayoutParams(sbLp);
+            col.addView(sb);
+        }
         col.addView(Ui.text(a, "Долг ждёт решения", 10, Ui.SECONDARY, false));
         top.addView(col);
         card.addView(top);
@@ -186,6 +203,50 @@ public final class ToBeTab {
     }
 
     private static void showAdd(final Activity a, final LinearLayout list) {
+        Toast.makeText(a, "Загружаем предметы…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            final JSONArray subs = loadSubjectsFromSgo(a);
+            a.runOnUiThread(() -> showAddDialog(a, list, subs));
+        }).start();
+    }
+
+    private static JSONArray loadSubjectsFromSgo(Activity a) {
+        JSONArray subs = null;
+        final long sid = Store.getLong(a, "studentId", -1);
+        try {
+            String base = Store.base(a);
+            String token = Store.get(a, "token", "");
+            JSONArray edu = SgoApi.education(base, token, sid);
+            long yearId = edu.optJSONObject(0) != null
+                    ? edu.optJSONObject(0).optJSONObject("schoolyear").optLong("id", 0) : 0;
+            subs = SgoApi.subjects(base, token, sid, yearId);
+        } catch (Exception ignored) {
+        }
+        if (subs == null || subs.length() == 0) {
+            try {
+                subs = new JSONArray(Store.get(a, "subjects_" + sid, "[]"));
+            } catch (Exception ignored) {
+            }
+        }
+        return subs == null ? new JSONArray() : subs;
+    }
+
+    private static void showAddDialog(final Activity a, final LinearLayout list, final JSONArray subs) {
+        final String[] names = new String[subs.length() + 1];
+        final long[] ids = new long[subs.length() + 1];
+        names[0] = "Без предмета";
+        for (int i = 0; i < subs.length(); i++) {
+            JSONObject s = subs.optJSONObject(i);
+            String n = s == null ? "Предмет" : s.optString("name", s.optString("subjectName", "Предмет")).trim();
+            names[i + 1] = n.isEmpty() ? "Предмет" : n;
+            ids[i + 1] = s == null ? 0 : s.optLong("id", s.optLong("subjectId", 0));
+        }
+        final int[] chosen = {0};
+
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(a, 22), Ui.dp(a, 10), Ui.dp(a, 22), Ui.dp(a, 4));
+
         final EditText input = new EditText(a);
         input.setHint("Например: сдать историю до пятницы");
         input.setTextColor(Ui.TEXT);
@@ -193,11 +254,29 @@ public final class ToBeTab {
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMinLines(2);
-        input.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
+        box.addView(input);
+
+        TextView label = Ui.text(a, "Предмет (необязательно)", 11, Ui.SECONDARY, true);
+        label.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 4));
+        box.addView(label);
+
+        final TextView pick = Ui.text(a, names[0], 13, Ui.TEXT, true);
+        pick.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
+        pick.setBackground(Ui.round(a, 0xFFF0EAD8, 12));
+        pick.setOnClickListener(v -> new AlertDialog.Builder(a)
+                .setTitle("Предмет")
+                .setSingleChoiceItems(names, chosen[0], (d, which) -> {
+                    chosen[0] = which;
+                    pick.setText(names[which]);
+                    d.dismiss();
+                })
+                .setNegativeButton("Отмена", null)
+                .show());
+        box.addView(pick);
 
         final AlertDialog dlg = new AlertDialog.Builder(a)
                 .setTitle("Новый долг")
-                .setView(input)
+                .setView(box)
                 .setPositiveButton("Добавить", null)
                 .setNegativeButton("Отмена", null)
                 .create();
@@ -214,10 +293,14 @@ public final class ToBeTab {
                     final long newId = System.currentTimeMillis();
                     item.put("id", newId);
                     item.put("text", text);
+                    if (chosen[0] > 0) {
+                        item.put("subject", names[chosen[0]]);
+                        item.put("subjectId", ids[chosen[0]]);
+                    }
                     arr.put(item);
                     Store.set(a, KEY, arr.toString());
                     dlg.dismiss();
-                    render(a, list, newId);
+                    render(a, list, newId, "🎉 Записал! Ещё один долг — теперь не забудется.");
                 } catch (Exception e) {
                     Toast.makeText(a, "Не получилось сохранить", Toast.LENGTH_SHORT).show();
                 }
@@ -244,7 +327,7 @@ public final class ToBeTab {
         if (card == null) return;
         if (card.getWidth() <= 0 || card.getHeight() <= 0) {
             removeDebt(a, id);
-            render(a, list);
+            render(a, list, -1, "✨ Готово! Минус один долг.");
             return;
         }
         Bitmap src = Bitmap.createBitmap(card.getWidth(), card.getHeight(), Bitmap.Config.ARGB_8888);
@@ -254,7 +337,7 @@ public final class ToBeTab {
         if (!(content instanceof FrameLayout)) {
             src.recycle();
             removeDebt(a, id);
-            render(a, list);
+            render(a, list, -1, "✨ Готово! Минус один долг.");
             return;
         }
         FrameLayout root = (FrameLayout) content;
@@ -270,7 +353,7 @@ public final class ToBeTab {
             src.recycle();
             removeDebt(a, id);
             Toast.makeText(a, "Долг исправлен", Toast.LENGTH_SHORT).show();
-            render(a, list);
+            render(a, list, -1, "✨ Готово! Минус один долг.");
         });
         root.addView(burst, lp);
         card.setVisibility(View.INVISIBLE);
