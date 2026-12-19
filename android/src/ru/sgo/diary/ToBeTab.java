@@ -439,41 +439,6 @@ public final class ToBeTab {
             super.onDetachedFromWindow();
         }
 
-        private static final String[] SPRITE = {
-                "................................",
-                "............###...###...........",
-                "........####WWW#.#WWW####.......",
-                ".......#WWW#WWW#.#WWW#WWW#......",
-                ".......#WWW#WSW###WSW#WWW#......",
-                ".......#WSWWWWWWWWWWWWWSW#......",
-                "....###WWWWWWWWWWWWWWWWWWW###...",
-                "...#WWWWWWWWWWWWWWWWWWWWWWWWW#..",
-                "..#WWWWWWWWWWWWWWWWWWWWWSSWWWW#.",
-                ".#WSSSWWWWWWWWWWWWWWWWWWSSWSSSW#",
-                ".#WSPSWWWWWHDDWWWWWHDDWWSSWSPSW#",
-                ".#WSPSWWWWWHDDWWWWWHDDWWSSWSPSW#",
-                ".#WSPSWWWWWDDDWWWWWDDDWWSSWSPSW#",
-                ".#WSPSWWPPWDDDWWWWWDDDWPPSWSPSW#",
-                ".#WSSSWWPPWWWWWDSDWWWWWPPSWSSSW#",
-                ".#WSSSWWWWWWWWWDDDWWWWWWSSWSSSW#",
-                "..#WWWWWWWWWWWWRRRWWWWWWSSWWWW#.",
-                "...#WWWWWWWWWDDRRRDDWWWWSSWWW#..",
-                "....###WWSSSSSSRRRSSSSSSWW####..",
-                ".......#WAAAAAAAAAAAAAAAW#WWWW#.",
-                "........#AAAAAAAAAAAAAAA#WWWWWW#",
-                ".......#WWWWWWWYYYWWWWWWSWWWWWW#",
-                ".......#WWWWWWWYWYWWWWWWSWWWWWW#",
-                ".......#WWWWWWWYYYWWWWWWSWWWWWW#",
-                ".......#WWWWWWWWWWWWWWWWS#WWWW#.",
-                ".......#WWWWWWWWWWWWWWWWS#####..",
-                ".......#WWWWWWWWWWWWWWWWS#......",
-                ".......#WWWWWWWWWWWWWWWWS#......",
-                ".......#WWWWWWWWWWWWWWWWS#......",
-                ".......#WWWSSSSSSSSSSSSWW#......",
-                ".......#WWWWWW#####WWWWWW#......",
-                "........######.....######.......",
-        };
-
         @Override
         protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
@@ -482,42 +447,63 @@ public final class ToBeTab {
             p.setStyle(Paint.Style.FILL);
             canvas.drawCircle(w / 2f, h / 2f, r, p);
 
-            float g = Math.min(w, h) / 32f;
-            float ox = (w - 32 * g) / 2f, oy = (h - 32 * g) / 2f;
+            float g = Math.min(w, h) / 20f;
+            float ox = (w - 20 * g) / 2f, oy = (h - 20 * g) / 2f;
+
+            p.setColor(0x22000000);
+            canvas.drawRect(ox + 5 * g, oy + 19 * g, ox + 15 * g, oy + 20 * g, p);
+
+            int white = 0xFFFFFFFF, ink = 0xFF2B2118;
+            int cream = 0xFFE8D9AD;
             int wag = Math.round(tailPhase);
-            int ink = 0xFF2B2118;
-            for (int row = 0; row < SPRITE.length; row++) {
-                String line = SPRITE[row];
-                for (int col = 0; col < line.length(); col++) {
-                    char ch = line.charAt(col);
-                    if (ch == '.') continue;
-                    boolean eye = row >= 10 && row <= 13 && ((col >= 11 && col <= 13) || (col >= 19 && col <= 21));
-                    if (blinking && eye) continue;
-                    int color;
-                    switch (ch) {
-                        case '#': color = 0xFF17110D; break;
-                        case 'W': color = 0xFFFFFFFF; break;
-                        case 'S': color = 0xFFE5DAB6; break;
-                        case 'P': color = 0xFFFFC4C9; break;
-                        case 'D': color = ink; break;
-                        case 'H': color = 0xFFFFFFFF; break;
-                        case 'R': color = 0xFFE86A6A; break;
-                        case 'A': color = accent; break;
-                        case 'Y': color = 0xFFFFD65A; break;
-                        default: color = 0xFFFFFFFF; break;
-                    }
-                    boolean tail = col >= 25 && row >= 18;
-                    float top = oy + (row + (tail ? wag : 0)) * g;
-                    float left = ox + col * g;
-                    p.setColor(color);
-                    canvas.drawRect(left, top, left + g + 0.5f, top + g + 0.5f, p);
-                }
-            }
-            if (blinking) {
-                p.setColor(ink);
-                canvas.drawRect(ox + 11 * g, oy + 13 * g, ox + 14 * g, oy + 14 * g, p);
-                canvas.drawRect(ox + 19 * g, oy + 13 * g, ox + 22 * g, oy + 14 * g, p);
-            }
+            // Чёрная обводка всего силуэта: рисуем её под белыми частями.
+            rect(canvas, ox, oy, g, 15, 10 + wag, 4, 4, ink);
+            rect(canvas, ox, oy, g, 16, 9 + wag, 4, 4, ink);
+            rect(canvas, ox, oy, g, 5, 16, 5, 4, ink);
+            rect(canvas, ox, oy, g, 10, 16, 5, 4, ink);
+            rect(canvas, ox, oy, g, 4, 12, 12, 7, ink);
+            rect(canvas, ox, oy, g, 1, 3, 5, 8, ink);
+            rect(canvas, ox, oy, g, 14, 3, 5, 8, ink);
+            rect(canvas, ox, oy, g, 3, 3, 14, 12, ink);
+            // хвост и лапы (хвост виляет)
+            rect(canvas, ox, oy, g, 16, 11 + wag, 2, 2, white);
+            rect(canvas, ox, oy, g, 17, 10 + wag, 2, 2, white);
+            rect(canvas, ox, oy, g, 6, 17, 3, 2, white);
+            rect(canvas, ox, oy, g, 11, 17, 3, 2, white);
+            // туловище
+            rect(canvas, ox, oy, g, 5, 13, 10, 5, white);
+            // висячие уши
+            rect(canvas, ox, oy, g, 2, 4, 3, 6, white);
+            rect(canvas, ox, oy, g, 15, 4, 3, 6, white);
+            rect(canvas, ox, oy, g, 3, 6, 1, 3, cream);
+            rect(canvas, ox, oy, g, 16, 6, 1, 3, cream);
+            rect(canvas, ox, oy, g, 3, 7, 1, 1, 0xFFFFC4C9);
+            rect(canvas, ox, oy, g, 16, 7, 1, 1, 0xFFFFC4C9);
+            // голова
+            rect(canvas, ox, oy, g, 4, 4, 12, 10, white);
+            // внутренние тени — без изменения силуэта
+            rect(canvas, ox, oy, g, 4, 12, 2, 1, cream);
+            rect(canvas, ox, oy, g, 14, 12, 2, 1, cream);
+            rect(canvas, ox, oy, g, 14, 15, 1, 2, cream);
+            rect(canvas, ox, oy, g, 8, 17, 1, 2, cream);
+            rect(canvas, ox, oy, g, 13, 17, 1, 2, cream);
+            // щёчки
+            rect(canvas, ox, oy, g, 5, 10, 1, 1, 0xFFFFC4C9);
+            rect(canvas, ox, oy, g, 14, 10, 1, 1, 0xFFFFC4C9);
+            // глаза (без бликов, чтобы морда была доброй); моргают
+            int eh = blinking ? 1 : 2;
+            rect(canvas, ox, oy, g, 7, blinking ? 9 : 8, 2, eh, ink);
+            rect(canvas, ox, oy, g, 13, blinking ? 9 : 8, 2, eh, ink);
+            // нос
+            rect(canvas, ox, oy, g, 10, 11, 2, 1, ink);
+            // улыбка и язык
+            rect(canvas, ox, oy, g, 9, 12, 1, 1, ink);
+            rect(canvas, ox, oy, g, 12, 12, 1, 1, ink);
+            rect(canvas, ox, oy, g, 10, 12, 2, 3, 0xFFE86A6A);
+            // ошейник с биркой
+            rect(canvas, ox, oy, g, 5, 13, 10, 1, accent);
+            rect(canvas, ox, oy, g, 10, 14, 2, 2, 0xFFFFD65A);
+            rect(canvas, ox, oy, g, 10, 14, 1, 1, 0xFFFFF3B8);
         }
 
         private void rect(Canvas c, float ox, float oy, float g, int x, int y, int w, int h, int color) {
