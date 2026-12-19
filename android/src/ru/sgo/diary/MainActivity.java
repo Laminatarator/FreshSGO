@@ -279,6 +279,25 @@ public class MainActivity extends Activity {
         mailInboxTab.setOnClickListener(v -> switchMailBox("INBOX"));
         mailSentTab.setOnClickListener(v -> switchMailBox("SENT"));
         mailCompose.setOnClickListener(v -> startActivity(new Intent(this, MailComposeActivity.class)));
+        fitNavLabels();
+    }
+
+    /** Подписи нижней панели всегда в одну строку: на узких экранах шрифт сам уменьшается. */
+    private void fitNavLabels() {
+        TextView[] labels = {navDiaryLabel, navMarksLabel, navAnnLabel, navMailLabel, navToBeLabel};
+        for (TextView t : labels) {
+            if (t == null) continue;
+            t.setHorizontallyScrolling(false);
+            t.setMaxLines(1);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            t.setGravity(Gravity.CENTER);
+            if (Build.VERSION.SDK_INT >= 26) {
+                t.setAutoSizeTextTypeUniformWithConfiguration(7, 11, 1,
+                        android.util.TypedValue.COMPLEX_UNIT_SP);
+            } else {
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 9f);
+            }
+        }
     }
 
     @Override

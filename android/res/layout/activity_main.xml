@@ -368,8 +368,8 @@
         android:orientation="horizontal"
         android:background="#FFFFFF"
         android:elevation="10dp"
-        android:paddingLeft="8dp"
-        android:paddingRight="8dp"
+        android:paddingLeft="4dp"
+        android:paddingRight="4dp"
         android:paddingTop="6dp"
         android:paddingBottom="8dp">
 
@@ -378,8 +378,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginLeft="4dp"
-            android:layout_marginRight="4dp"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
             android:orientation="vertical"
             android:gravity="center"
             android:background="@drawable/bg_navitem"
@@ -395,11 +395,15 @@
 
             <TextView
                 android:id="@+id/navDiaryLabel"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:text="Дневник"
                 android:textColor="#1F1B0A"
-                android:textSize="11sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -408,8 +412,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginLeft="4dp"
-            android:layout_marginRight="4dp"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
             android:orientation="vertical"
             android:gravity="center"
             android:background="@drawable/bg_navitem"
@@ -425,11 +429,15 @@
 
             <TextView
                 android:id="@+id/navMarksLabel"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:text="Оценки"
                 android:textColor="#7A7059"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -437,8 +445,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginLeft="4dp"
-            android:layout_marginRight="4dp"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
             android:orientation="vertical"
             android:gravity="center"
             android:background="@drawable/bg_navitem"
@@ -454,19 +462,23 @@
 
             <TextView
                 android:id="@+id/navAnnLabel"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:text="Объявления"
                 android:textColor="#7A7059"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/navMail"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginLeft="4dp"
-            android:layout_marginRight="4dp"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
             android:orientation="vertical"
             android:gravity="center"
             android:background="@drawable/bg_navitem"
@@ -482,19 +494,23 @@
 
             <TextView
                 android:id="@+id/navMailLabel"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:text="Почта"
                 android:textColor="#7A7059"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/navToBe"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginLeft="4dp"
-            android:layout_marginRight="4dp"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
             android:orientation="vertical"
             android:gravity="center"
             android:background="@drawable/bg_navitem"
@@ -510,11 +526,15 @@
 
             <TextView
                 android:id="@+id/navToBeLabel"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:text="ToBe"
                 android:textColor="#7A7059"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
