@@ -309,8 +309,17 @@ public final class ToBeTab {
 
             int white = 0xFFFFFFFF, ink = 0xFF2B2118;
             int cream = 0xFFE8D9AD;
-            // хвост и лапы (хвост виляет)
             int wag = Math.round(tailPhase);
+            // Чёрная обводка всего силуэта: рисуем её под белыми частями.
+            rect(canvas, ox, oy, g, 15, 10 + wag, 4, 4, ink);
+            rect(canvas, ox, oy, g, 16, 9 + wag, 4, 4, ink);
+            rect(canvas, ox, oy, g, 5, 16, 5, 4, ink);
+            rect(canvas, ox, oy, g, 10, 16, 5, 4, ink);
+            rect(canvas, ox, oy, g, 4, 12, 12, 7, ink);
+            rect(canvas, ox, oy, g, 1, 3, 5, 8, ink);
+            rect(canvas, ox, oy, g, 14, 3, 5, 8, ink);
+            rect(canvas, ox, oy, g, 3, 3, 14, 12, ink);
+            // хвост и лапы (хвост виляет)
             rect(canvas, ox, oy, g, 16, 11 + wag, 2, 2, white);
             rect(canvas, ox, oy, g, 17, 10 + wag, 2, 2, white);
             rect(canvas, ox, oy, g, 6, 17, 3, 2, white);
