@@ -193,10 +193,14 @@ public final class TobyReport {
             limit.setText(sStatusError.isEmpty() ? "Загружаем доступ с сервера…" : "Повторить запрос");
         } else {
             if (assigned) {
-                limit.setText("Доступ активен · осталось " + st.optInt("remainingRequests", 0)
-                        + " из " + st.optInt("monthlyLimit", 10) + " запросов в этом месяце"
-                        + "\nТокенов осталось: " + st.optInt("tokensRemaining", 0)
-                        + " из " + st.optInt("tokenLimit", 30000));
+                if (st.optBoolean("unlimited", false)) {
+                    limit.setText("Доступ активен · без лимита запросов и токенов");
+                } else {
+                    limit.setText("Доступ активен · осталось " + st.optInt("remainingRequests", 0)
+                            + " из " + st.optInt("monthlyLimit", 10) + " запросов в этом месяце"
+                            + "\nТокенов осталось: " + st.optInt("tokensRemaining", 0)
+                            + " из " + st.optInt("tokenLimit", 30000));
+                }
                 if (st.optInt("monthRequests", 0) > 0) {
                     limit.append("\nСредний расход: " + st.optInt("avgTokens", 0) + " токенов на запрос");
                 }
