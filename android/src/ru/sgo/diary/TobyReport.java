@@ -525,7 +525,7 @@ public final class TobyReport {
         String err = res.optString("error", "");
         String msg;
         if ("limit_exceeded".equals(err)) {
-            msg = "Лимит на этот месяц исчерпан: 10 из 10 запросов. Новые запросы будут доступны в следующем месяце.";
+            msg = "Лимит на этот месяц исчерпан: 8 из 8 запросов. Новые запросы будут доступны в следующем месяце.";
         } else if ("token_limit_exceeded".equals(err)) {
             msg = "Лимит токенов ключа исчерпан: " + res.optInt("tokenLimit", 30000)
                     + " токенов. Этот ключ больше не может делать запросы.";
@@ -566,7 +566,7 @@ public final class TobyReport {
         String m = e.getMessage();
         if (m == null) m = "";
         if (m.contains("token_limit_exceeded")) return "Лимит токенов ключа исчерпан. Этот ключ больше не может делать запросы.";
-        if (m.contains("limit_exceeded") || m.contains("HTTP 429")) return "Лимит на этот месяц исчерпан: 10 из 10 запросов. Новые запросы будут доступны в следующем месяце.";
+        if (m.contains("limit_exceeded") || m.contains("HTTP 429")) return "Лимит на этот месяц исчерпан: 8 из 8 запросов. Новые запросы будут доступны в следующем месяце.";
         if (m.contains("no_access")) return "Доступ к ИИ не найден. Получи его заново.";
         if (m.contains("timed out") || m.contains("timeout")) return "Сервер не ответил вовремя. Попробуй ещё раз.";
         return "Не удалось составить отчёт. Попробуй ещё раз.";
