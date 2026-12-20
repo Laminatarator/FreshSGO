@@ -298,10 +298,6 @@ public class ClassStatsActivity extends Activity {
         facts.setLayoutParams(flp);
         body.addView(facts);
 
-        TextView footer = Ui.text(this, "Источник: «Сетевой город» · средние по предметам за текущий период. Данные только для сравнения, не официальная аттестация.",
-                10, Ui.SECONDARY, false);
-        footer.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4), 0);
-        body.addView(footer);
     }
 
     private TextView statLine(String label, String value, int valueColor) {

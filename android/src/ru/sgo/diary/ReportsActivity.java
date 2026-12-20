@@ -106,6 +106,16 @@ public class ReportsActivity extends Activity {
                 finish();
             });
             card.addView(go);
+            TextView backCard = Ui.text(this, "Назад", 14, ThemeManager.accent(this), true);
+            backCard.setGravity(Gravity.CENTER);
+            backCard.setBackground(Ui.roundStroke(this, ThemeManager.light(this), 14, ThemeManager.accent(this)));
+            int bbp = Ui.dp(this, 12);
+            backCard.setPadding(bbp, bbp, bbp, bbp);
+            backCard.setOnClickListener(v -> finish());
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            blp.topMargin = Ui.dp(this, 8);
+            card.addView(backCard, blp);
             content.addView(card);
             return scroll;
         }

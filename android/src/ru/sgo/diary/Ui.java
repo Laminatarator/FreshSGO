@@ -59,6 +59,8 @@ public final class Ui {
             for (int i = 0; i < g.getChildCount(); i++) attachPressFx(g.getChildAt(i));
         }
         if (root.isClickable() && root instanceof TextView && !(root instanceof android.widget.EditText)
+                && !((TextView) root).isTextSelectable()
+                && !Boolean.FALSE.equals(root.getTag(R.id.press_fx))
                 && root.getTag(R.id.press_fx) == null) {
             pressFx(root);
         }

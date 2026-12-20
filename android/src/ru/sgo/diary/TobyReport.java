@@ -294,6 +294,7 @@ public final class TobyReport {
         b.setPadding(p, dp(a, 9), p, dp(a, 9));
         b.setBackground(Ui.round(a, user ? ThemeManager.accent(a) : ThemeManager.light(a), 16));
         b.setTextIsSelectable(true);
+        b.setTag(R.id.press_fx, Boolean.FALSE);
         col.addView(b);
         if (meta != null && !meta.isEmpty()) {
             TextView m = Ui.text(a, meta, 10, Ui.SECONDARY, false);
