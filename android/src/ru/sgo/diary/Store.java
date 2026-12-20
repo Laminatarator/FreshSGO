@@ -28,7 +28,9 @@ public final class Store {
                 || "students".equals(key) || "profile".equals(key)
                 || "login".equals(key) || "friendToken".equals(key)
                 || "webAt".equals(key) || "webRefresh".equals(key)
-                || "webCookies".equals(key);
+                || "webCookies".equals(key) || "tobeAiKey".equals(key)
+                || "tobeAiLastReport".equals(key) || "tobeAiChat".equals(key)
+                || "tobeAiLastPayload".equals(key);
     }
 
     public static String get(Context c, String key, String def) {
@@ -105,7 +107,9 @@ public final class Store {
                 .remove("studentName").remove("className").remove("schoolOrgName")
                 .remove("classId").remove("userId").remove("orgId")
                 .remove("seenMarks").remove("seenAnn").remove("seenMail")
-                .remove("annSeenDate").remove("fetchedAt").remove("mailUnread");
+                .remove("annSeenDate").remove("fetchedAt").remove("mailUnread")
+                .remove("tobeAiLastReport").remove("tobeAiRequests").remove("tobeAiTokens")
+                .remove("tobeAiChat").remove("tobeAiLastPayload");
         removeCaches(p, editor);
         editor.apply();
     }
@@ -123,7 +127,10 @@ public final class Store {
                 .remove("annSeenDate").remove("fetchedAt").remove("mailUnread")
                 // сервер друзей: токен и снимок оценок не должны переживать выход
                 .remove("friendToken").remove("myGradesSnapshot").remove("gradesVisibility")
-                .remove("lastRegister").remove("login");
+                .remove("lastRegister").remove("login")
+                .remove("tobeAiKey").remove("tobeAiKeyOwner").remove("tobeAiLastReport")
+                .remove("tobeAiRequests").remove("tobeAiTokens")
+                .remove("tobeAiChat").remove("tobeAiLastPayload");
         AdminApi.setAuthToken("");
         removeCaches(p, editor);
         editor.apply();

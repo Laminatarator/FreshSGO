@@ -57,6 +57,16 @@ public final class ThemeManager {
         return BG[index(c)];
     }
 
+    /** Максимально контрастная пара для главной кнопки: жёлтая — тёмный текст, остальные — тёмный акцент + белый. */
+    public static int strongBg(Context c) {
+        int i = index(c);
+        return i == 0 ? ACCENT[0] : DARK[i];
+    }
+
+    public static int strongFg(Context c) {
+        return index(c) == 0 ? ON_ACCENT[0] : 0xFFFFFFFF;
+    }
+
     /** Применить тему ко всему экрану: статус-бар, фон, жёлтые элементы. */
     public static void applyWindow(Activity a) {
         try {

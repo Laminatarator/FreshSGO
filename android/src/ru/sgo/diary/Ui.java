@@ -5,10 +5,12 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.view.animation.OvershootInterpolator;
 
 /** Мелкие помощники для программного UI. */
 public final class Ui {
@@ -22,6 +24,44 @@ public final class Ui {
     public static final int LINK = 0xFF1565C0;
 
     private Ui() {
+    }
+
+    /** Пружинистый отклик на нажатие для кнопок ToBe и AI-чата. */
+    public static void pressFx(View v) {
+        if (v == null) return;
+        if (v.getTag(R.id.press_fx) == null) v.setTag(R.id.press_fx, Boolean.TRUE);
+        v.setOnTouchListener((view, event) -> {
+            if (!view.isEnabled()) return false;
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    view.animate().cancel();
+                    view.animate().scaleX(0.94f).scaleY(0.94f).rotation(-1.3f)
+                            .setDuration(75).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    view.animate().cancel();
+                    view.animate().scaleX(1f).scaleY(1f).rotation(0f)
+                            .setDuration(240).setInterpolator(new OvershootInterpolator(3.2f)).start();
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
+    }
+
+    /** Рекурсивно вешает pressFx на кнопки-TextView (кроме полей ввода). */
+    public static void attachPressFx(View root) {
+        if (root == null) return;
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) attachPressFx(g.getChildAt(i));
+        }
+        if (root.isClickable() && root instanceof TextView && !(root instanceof android.widget.EditText)
+                && root.getTag(R.id.press_fx) == null) {
+            pressFx(root);
+        }
     }
 
     public static int dp(Context c, float v) {

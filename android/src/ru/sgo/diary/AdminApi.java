@@ -161,6 +161,23 @@ public final class AdminApi {
                 + "&school=" + Http.enc(school == null ? "" : school));
     }
 
+    public static JSONObject tobeAccess(long userId) throws Exception {
+        return get("/api/v1/tobe/access?userId=" + userId);
+    }
+
+    public static JSONObject tobeClaim(long userId) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("userId", userId);
+        return post("/api/v1/tobe/access/claim", body);
+    }
+
+    public static JSONObject tobeReport(long userId, JSONObject data) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("userId", userId);
+        body.put("data", data);
+        return postLong("/api/v1/tobe/report", body);
+    }
+
     private static JSONObject get(String path) throws Exception {
         return request("GET", path, null);
     }
@@ -169,12 +186,20 @@ public final class AdminApi {
         return request("POST", path, body == null ? "" : body.toString());
     }
 
+    private static JSONObject postLong(String path, JSONObject body) throws Exception {
+        return request("POST", path, body == null ? "" : body.toString(), 100000);
+    }
+
     private static JSONObject request(String method, String path, String json) throws Exception {
+        return request(method, path, json, 20000);
+    }
+
+    private static JSONObject request(String method, String path, String json, int readTimeoutMs) throws Exception {
         HttpsURLConnection c = connection(path);
         try {
             c.setRequestMethod(method);
             c.setConnectTimeout(15000);
-            c.setReadTimeout(20000);
+            c.setReadTimeout(readTimeoutMs);
             c.setRequestProperty("Accept", "application/json");
             c.setRequestProperty("User-Agent", Http.UA_APP);
             if (authToken != null && !authToken.isEmpty()) {
@@ -192,7 +217,7 @@ public final class AdminApi {
             int code = c.getResponseCode();
             InputStream in = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
             String body = readAll(in);
-            if (code == 403) {
+            if (code == 403 || code == 409 || code == 429) {
                 return new JSONObject(body == null || body.isEmpty() ? "{\"ok\":false}" : body);
             }
             if (code < 200 || code >= 300) {

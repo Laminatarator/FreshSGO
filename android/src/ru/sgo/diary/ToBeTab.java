@@ -99,7 +99,16 @@ public final class ToBeTab {
         speech.setPadding(Ui.dp(a, 10), Ui.dp(a, 6), Ui.dp(a, 10), 0);
         speech.setLineSpacing(Ui.dp(a, 2), 1f);
         hero.addView(speech);
+        sSpeech = speech;
+        sDog = dog;
+        sSpeechActivity = a;
+        dog.setContentDescription("Тоби — пёс-маскот ToBe. Нажми, чтобы погладить.");
+        dog.setClickable(true);
+        dog.setFocusable(true);
+        dog.setOnClickListener(v -> dogClicked(dog, speech, a));
         list.addView(hero);
+
+        TobyReport.addSection(a, list);
 
         TextView add = Ui.text(a, "＋  Добавить долг", 15, ThemeManager.onAccent(a), true);
         add.setGravity(Gravity.CENTER);
@@ -111,6 +120,7 @@ public final class ToBeTab {
         alp.topMargin = Ui.dp(a, 14);
         add.setLayoutParams(alp);
         add.setOnClickListener(v -> showAdd(a, list));
+        Ui.pressFx(add);
         list.addView(add);
 
         TextView section = Ui.text(a, debts.length() == 0
@@ -143,6 +153,70 @@ public final class ToBeTab {
             hint.setLineSpacing(Ui.dp(a, 2), 1f);
             list.addView(hint);
         }
+    }
+
+    private static TextView sSpeech;
+    private static MascotView sDog;
+    private static Activity sSpeechActivity;
+
+    private static final String[] DOG_REACTIONS = {
+            "Гав! Я Тоби. Рад тебя видеть!",
+            "Хвост виляет — значит, всё получится.",
+            "Погладь ещё раз — и я станцую.",
+            "Долги? Не переживай, разберёмся по одному.",
+            "Не забывай отдыхать между уроками."
+    };
+    private static int sDogReactionIndex = 0;
+
+    /** Нажатие на самого Тоби: новая реплика и пружинистый «щеночий» подскок. */
+    private static void dogClicked(View dog, TextView speech, Activity a) {
+        String text = DOG_REACTIONS[sDogReactionIndex % DOG_REACTIONS.length];
+        sDogReactionIndex++;
+        speech.setText(text);
+        speech.setTextColor(ThemeManager.accent(a));
+        speech.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        dog.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        dog.animate().cancel();
+        AnimatorSet set = new AnimatorSet();
+        set.playTogether(
+                ObjectAnimator.ofFloat(dog, "rotation", 0f, -13f, 13f, -6f, 0f),
+                ObjectAnimator.ofFloat(dog, "scaleX", 1f, 1.16f, 0.96f, 1f),
+                ObjectAnimator.ofFloat(dog, "scaleY", 1f, 1.16f, 0.96f, 1f));
+        set.setDuration(650);
+        set.setInterpolator(new OvershootInterpolator(2.1f));
+        set.start();
+    }
+
+    /** Реакция Тоби на действия ИИ: thinking / happy / sad. */
+    public static void aiSay(String text, String mood) {
+        if (sSpeech == null || sSpeechActivity == null) return;
+        sSpeech.setText(text);
+        sSpeech.setTextColor(ThemeManager.accent(sSpeechActivity));
+        sSpeech.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        if (sDog == null) return;
+        sDog.animate().cancel();
+        AnimatorSet set = new AnimatorSet();
+        if ("happy".equals(mood)) {
+            set.playTogether(
+                    ObjectAnimator.ofFloat(sDog, "rotation", 0f, -10f, 9f, -4f, 0f),
+                    ObjectAnimator.ofFloat(sDog, "scaleX", 1f, 1.12f, 0.98f, 1f),
+                    ObjectAnimator.ofFloat(sDog, "scaleY", 1f, 1.12f, 0.98f, 1f));
+            set.setDuration(650);
+        } else if ("sad".equals(mood)) {
+            set.playTogether(
+                    ObjectAnimator.ofFloat(sDog, "rotation", 0f, 7f, -5f, 0f),
+                    ObjectAnimator.ofFloat(sDog, "scaleX", 1f, 0.9f, 1f),
+                    ObjectAnimator.ofFloat(sDog, "scaleY", 1f, 0.9f, 1f));
+            set.setDuration(520);
+        } else {
+            set.playTogether(
+                    ObjectAnimator.ofFloat(sDog, "rotation", 0f, -6f, 6f, -4f, 4f, 0f),
+                    ObjectAnimator.ofFloat(sDog, "scaleX", 1f, 1.035f, 1f),
+                    ObjectAnimator.ofFloat(sDog, "scaleY", 1f, 1.035f, 1f));
+            set.setDuration(900);
+        }
+        set.setInterpolator(new OvershootInterpolator(1.6f));
+        set.start();
     }
 
     private static View debtCard(Activity a, LinearLayout list, JSONObject d, int index) {
@@ -191,6 +265,7 @@ public final class ToBeTab {
         fix.setBackground(Ui.round(a, 0x2242B883, 12));
         fix.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
         fix.setOnClickListener(v -> startPixelBurst(a, list, card, id));
+        Ui.pressFx(fix);
         actions.addView(fix, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(actions);
