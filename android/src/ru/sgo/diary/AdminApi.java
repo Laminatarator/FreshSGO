@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.cert.CertificateException;
@@ -25,8 +26,8 @@ import javax.net.ssl.X509TrustManager;
 public final class AdminApi {
 
     public static final String BASE = "https://217.154.78.162:11022";
-    /** Запасной сервер: используется, только если основной недоступен по сети. */
-    public static final String BACKUP_BASE = "https://5.231.118.37:64022";
+    /** Запасной сервер: доступен через PHP-прокси на основном домене. */
+    public static final String BACKUP_BASE = "https://fedyasbirthday.ru/freshsgo/api.php?p=";
     private static final String PRIMARY_HOST = "217.154.78.162";
     private static final String BACKUP_HOST = "5.231.118.37";
     private static final String[] BASES = { BASE, BACKUP_BASE };
@@ -209,9 +210,10 @@ public final class AdminApi {
             HttpsURLConnection c = null;
             boolean sent = false;
             try {
+                android.util.Log.i("FreshSGO-ADMIN", "try " + baseUrl + " " + method + " " + path);
                 c = connection(baseUrl, path);
                 c.setRequestMethod(method);
-                c.setConnectTimeout(8000);
+                c.setConnectTimeout(4000);
                 c.setReadTimeout(readTimeoutMs);
                 c.setRequestProperty("Accept", "application/json");
                 c.setRequestProperty("User-Agent", Http.UA_APP);
@@ -234,6 +236,7 @@ public final class AdminApi {
                 }
                 int code = c.getResponseCode();
                 sent = true;
+                android.util.Log.i("FreshSGO-ADMIN", "HTTP " + code + " " + baseUrl + " " + path);
                 InputStream in = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                 String body = readAll(in);
                 if (code == 403 || code == 409 || code == 429) {
@@ -250,6 +253,7 @@ public final class AdminApi {
                 return new JSONObject(body);
             } catch (IOException e) {
                 last = e;
+                android.util.Log.w("FreshSGO-ADMIN", "FAIL " + baseUrl + " " + method + " " + path + ": " + e, e);
                 boolean answered = e.getMessage() != null && e.getMessage().startsWith("HTTP ");
                 boolean mayRetry = answered ? false : (!"POST".equals(method) || !sent);
                 if (!mayRetry || attempt == order.length - 1) {
@@ -264,7 +268,13 @@ public final class AdminApi {
     }
 
     private static HttpsURLConnection connection(String baseUrl, String path) throws Exception {
-        HttpsURLConnection c = (HttpsURLConnection) new URL(baseUrl + path).openConnection();
+        boolean viaDomain = baseUrl.startsWith("https://fedyasbirthday.ru/");
+        String fullUrl = viaDomain ? baseUrl + URLEncoder.encode(path, "UTF-8") : baseUrl + path;
+        HttpsURLConnection c = (HttpsURLConnection) new URL(fullUrl).openConnection();
+        if (viaDomain) {
+            c.setHostnameVerifier((hostname, session) -> hostname != null && hostname.equals("fedyasbirthday.ru"));
+            return c;
+        }
         final MessageDigest sha = MessageDigest.getInstance("SHA-256");
         final X509TrustManager tm = new X509TrustManager() {
             @Override
