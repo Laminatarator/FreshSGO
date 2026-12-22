@@ -24,7 +24,7 @@ import javax.net.ssl.X509TrustManager;
  */
 public final class AdminApi {
 
-    public static final String BASE = "https://193.233.114.59:36043";
+    public static final String BASE = "https://217.154.78.162:11022";
     private static final String PIN =
             "30301568DF99F3E81F1357367FB69A799A3A2D81E919E7C98264A62A8B6F3CEB";
 
@@ -270,7 +270,7 @@ public final class AdminApi {
         SSLContext ctx = SSLContext.getInstance("TLS");
         ctx.init(null, new TrustManager[]{tm}, new java.security.SecureRandom());
         c.setSSLSocketFactory(ctx.getSocketFactory());
-        c.setHostnameVerifier((hostname, session) -> hostname != null && hostname.equals("193.233.114.59"));
+        c.setHostnameVerifier((hostname, session) -> hostname != null && hostname.equals("217.154.78.162"));
         return c;
     }
 
