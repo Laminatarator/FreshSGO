@@ -25,8 +25,14 @@ import javax.net.ssl.X509TrustManager;
 public final class AdminApi {
 
     public static final String BASE = "https://217.154.78.162:11022";
+    /** Запасной сервер: используется, только если основной недоступен по сети. */
+    public static final String BACKUP_BASE = "https://5.231.118.37:64022";
+    private static final String PRIMARY_HOST = "217.154.78.162";
+    private static final String BACKUP_HOST = "5.231.118.37";
+    private static final String[] BASES = { BASE, BACKUP_BASE };
+    private static volatile String activeBase = BASE;
     private static final String PIN =
-            "30301568DF99F3E81F1357367FB69A799A3A2D81E919E7C98264A62A8B6F3CEB";
+            "B60D75942C49F57DDECE0CB287B85513B895CF90A3C0AF0C77D0A178BF4CDC44";
 
     private static String authToken = "";
 
@@ -195,45 +201,70 @@ public final class AdminApi {
     }
 
     private static JSONObject request(String method, String path, String json, int readTimeoutMs) throws Exception {
-        HttpsURLConnection c = connection(path);
-        try {
-            c.setRequestMethod(method);
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(readTimeoutMs);
-            c.setRequestProperty("Accept", "application/json");
-            c.setRequestProperty("User-Agent", Http.UA_APP);
-            if (authToken != null && !authToken.isEmpty()) {
-                c.setRequestProperty("Authorization", "Bearer " + authToken);
+        Exception last = null;
+        String first = activeBase;
+        String[] order = BACKUP_BASE.equals(first) ? new String[]{BACKUP_BASE, BASE} : BASES;
+        for (int attempt = 0; attempt < order.length; attempt++) {
+            final String baseUrl = order[attempt];
+            HttpsURLConnection c = null;
+            boolean sent = false;
+            try {
+                c = connection(baseUrl, path);
+                c.setRequestMethod(method);
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(readTimeoutMs);
+                c.setRequestProperty("Accept", "application/json");
+                c.setRequestProperty("User-Agent", Http.UA_APP);
+                if (authToken != null && !authToken.isEmpty()) {
+                    c.setRequestProperty("Authorization", "Bearer " + authToken);
+                }
+                byte[] data = null;
+                if ("POST".equals(method)) {
+                    data = (json == null ? "" : json).getBytes(StandardCharsets.UTF_8);
+                    c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    c.setFixedLengthStreamingMode(data.length);
+                }
+                c.connect();
+                if (data != null) {
+                    OutputStream os = c.getOutputStream();
+                    os.write(data);
+                    os.close();
+                    sent = true;
+                }
+                int code = c.getResponseCode();
+                sent = true;
+                InputStream in = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
+                String body = readAll(in);
+                if (code == 403 || code == 409 || code == 429) {
+                    activeBase = baseUrl;
+                    return new JSONObject(body == null || body.isEmpty() ? "{\"ok\":false}" : body);
+                }
+                if (code < 200 || code >= 300) {
+                    throw new IOException("HTTP " + code + ": " + body);
+                }
+                activeBase = baseUrl;
+                if (body == null || body.trim().isEmpty()) {
+                    return new JSONObject();
+                }
+                return new JSONObject(body);
+            } catch (IOException e) {
+                last = e;
+                boolean answered = e.getMessage() != null && e.getMessage().startsWith("HTTP ");
+                boolean mayRetry = answered ? false : (!"POST".equals(method) || !sent);
+                if (!mayRetry || attempt == order.length - 1) {
+                    throw e;
+                }
+            } finally {
+                if (c != null) c.disconnect();
             }
-            if ("POST".equals(method)) {
-                byte[] data = (json == null ? "" : json).getBytes(StandardCharsets.UTF_8);
-                c.setDoOutput(true);
-                c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                c.setFixedLengthStreamingMode(data.length);
-                OutputStream os = c.getOutputStream();
-                os.write(data);
-                os.close();
-            }
-            int code = c.getResponseCode();
-            InputStream in = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
-            String body = readAll(in);
-            if (code == 403 || code == 409 || code == 429) {
-                return new JSONObject(body == null || body.isEmpty() ? "{\"ok\":false}" : body);
-            }
-            if (code < 200 || code >= 300) {
-                throw new IOException("HTTP " + code + ": " + body);
-            }
-            if (body == null || body.trim().isEmpty()) {
-                return new JSONObject();
-            }
-            return new JSONObject(body);
-        } finally {
-            c.disconnect();
         }
+        if (last != null) throw last;
+        throw new IOException("no FreshSGO servers configured");
     }
 
-    private static HttpsURLConnection connection(String path) throws Exception {
-        HttpsURLConnection c = (HttpsURLConnection) new URL(BASE + path).openConnection();
+    private static HttpsURLConnection connection(String baseUrl, String path) throws Exception {
+        HttpsURLConnection c = (HttpsURLConnection) new URL(baseUrl + path).openConnection();
         final MessageDigest sha = MessageDigest.getInstance("SHA-256");
         final X509TrustManager tm = new X509TrustManager() {
             @Override
@@ -270,7 +301,8 @@ public final class AdminApi {
         SSLContext ctx = SSLContext.getInstance("TLS");
         ctx.init(null, new TrustManager[]{tm}, new java.security.SecureRandom());
         c.setSSLSocketFactory(ctx.getSocketFactory());
-        c.setHostnameVerifier((hostname, session) -> hostname != null && hostname.equals("217.154.78.162"));
+        c.setHostnameVerifier((hostname, session) -> hostname != null
+                && (hostname.equals(PRIMARY_HOST) || hostname.equals(BACKUP_HOST)));
         return c;
     }
 
