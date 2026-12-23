@@ -163,7 +163,7 @@ public final class TobyReport {
         } else {
             if (loadChat(a).length() == 0) {
                 addBubble(a, chat, "assistant",
-                        "Доступ получен! Нажми «Составить отчёт» — и я посмотрю твои оценки, долги и время до конца триместра.", null);
+                        "Доступ получен! Нажми «Составить отчёт» — и я посмотрю твои оценки, долги и время до конца периода.", null);
             }
         }
         final JSONArray chatMsgs = loadChat(a);
@@ -257,7 +257,7 @@ public final class TobyReport {
             if (sShowSent) {
                 String payload = Store.get(a, K_PAYLOAD, "");
                 String info = "ЧТО ОТПРАВЛЯЕТСЯ В ИИ\n\n"
-                        + "Имя для обращения, оценки и веса, предметы, долги, прошлые триместры и дни до конца периода.\n"
+                        + "Имя для обращения, оценки и веса, предметы, долги, прошлые периоды и дни до конца периода.\n"
                         + "Без ФИО полностью, школы, класса, ID СГО, учителей, почты и вложений.\n\n"
                         + (payload.isEmpty() ? "JSON появится после первого отчёта." : payload)
                         + "\n\nКлюч DeepSeek хранится только на сервере FreshSGO.";
@@ -476,7 +476,7 @@ public final class TobyReport {
         sStatusError = "";
         appendMessage(a, "user", "Составить отчёт по моей успеваемости", null);
         renderCard(a);
-        ToBeTab.aiSay("Так… смотрю оценки, долги и время до конца триместра.", "thinking");
+        ToBeTab.aiSay("Так… смотрю оценки, долги и время до конца периода.", "thinking");
 
         FriendAuth.ensure(a, () -> {
             if (!AdminApi.hasAuthToken()) {
@@ -573,7 +573,7 @@ public final class TobyReport {
     }
 
     // ── payload for the model ──────────────────────────────────────────
-    /** Только успеваемость, имя для обращения, долги, прошлые триместры и время до конца. */
+    /** Только успеваемость, имя для обращения, долги, прошлые периоды и время до конца. */
     private static JSONObject buildPayload(Activity a) throws Exception {
         long sid = Store.getLong(a, "studentId", 0);
         String raw = Store.get(a, "myGradesSnapshot", "");

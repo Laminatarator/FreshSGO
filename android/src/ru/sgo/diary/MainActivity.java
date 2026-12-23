@@ -154,6 +154,11 @@ public class MainActivity extends Activity {
         updateHeader();
         updateWeekLabel();
         selectTab(0);
+        applyRoleUi();
+        UserRole.ensureSelected(this, () -> {
+            applyRoleUi();
+            if (UserRole.isParent(this) && tab == 4) selectTab(0);
+        });
         findViewById(R.id.weekToday).setBackground(Ui.round(this, ThemeManager.light(this), 18));
         checkServers();
         renderCached();
@@ -190,6 +195,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
 
+        applyRoleUi();
         ThemeManager.apply(this);
         View resumeContent = findViewById(android.R.id.content);
         if (resumeContent instanceof ViewGroup && ((ViewGroup) resumeContent).getChildCount() > 0) {
@@ -333,6 +339,9 @@ public class MainActivity extends Activity {
     }
 
     private void selectTabAnimated(int index) {
+        if (index == 4 && UserRole.isParent(this)) {
+            return;
+        }
         if (index == tab) {
             return;
         }
@@ -363,6 +372,13 @@ public class MainActivity extends Activity {
                     oldPage.setTranslationX(0f);
                     oldPage.setAlpha(1f);
                 }).start();
+    }
+
+    /** Скрывает ToBe у родителя. Вызывается после выбора роли и при возврате на экран. */
+    private void applyRoleUi() {
+        boolean parent = UserRole.isParent(this);
+        if (navToBe != null) navToBe.setVisibility(parent ? View.GONE : View.VISIBLE);
+        if (parent && tab == 4) selectTab(0);
     }
 
     private void openLogin() {
@@ -481,6 +497,7 @@ public class MainActivity extends Activity {
     }
 
     private void selectTab(int index) {
+        if (index == 4 && UserRole.isParent(this)) index = 0;
         applyTabState(index);
         for (int i = 0; i < 5; i++) {
             View v = pageFor(i);
@@ -2709,6 +2726,9 @@ public class MainActivity extends Activity {
         }
         if (n.contains("тримест") && !digits.isEmpty()) {
             return digits + " трим.";
+        }
+        if (n.contains("семестр") && !digits.isEmpty()) {
+            return digits + " сем.";
         }
         return name.length() > 12 ? name.substring(0, 12) + "…" : name;
     }

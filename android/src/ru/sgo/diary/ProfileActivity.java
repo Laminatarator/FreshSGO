@@ -119,26 +119,33 @@ public class ProfileActivity extends Activity {
         }
         addRow("ID пользователя", String.valueOf(Store.getLong(this, "userId", 0)), false);
 
+        final boolean parentRole = UserRole.isParent(this);
+        addActionRow("Кто вы в приложении", UserRole.label(this),
+                v -> UserRole.choose(this, this::recreate));
         addActionRow("Статистика класса", "диаграммы", v -> startActivity(new Intent(this, ClassStatsActivity.class)));
-        visibilityValue = addActionRow("Кто видит мои оценки", "…", v -> chooseVisibility());
+        if (!parentRole) {
+            visibilityValue = addActionRow("Кто видит мои оценки", "…", v -> chooseVisibility());
+        }
 
         autoUpdateValue = addActionRow("Автообновление", autoUpdateLabel(), v -> toggleAutoUpdate());
         addActionRow("Проверить обновления", "сейчас", v -> VersionCheck.check(this));
         // Токен для сервера друзей берём здесь, а не на старте приложения:
         // за пределы устройства он уходит только при работе с этой функцией.
-        FriendAuth.ensure(this, this::loadVisibility);
+        if (!parentRole) FriendAuth.ensure(this, this::loadVisibility);
 
         TextView footer = Ui.text(this, "Данные из профиля «Сетевой город. Образование»", 11,
                 Ui.SECONDARY, false);
         footer.setPadding(0, Ui.dp(this, 10), 0, 0);
         info.addView(footer);
         TextView friendsButton = bottomButton("Друзья");
-        friendsButton.setOnClickListener(v -> startActivity(new Intent(this, FriendsActivity.class)));
+        if (!parentRole) {
+            friendsButton.setOnClickListener(v -> startActivity(new Intent(this, FriendsActivity.class)));
+        }
         TextView bugButton = bottomButton("Отчет об ошибке");
         bugButton.setOnClickListener(v -> BugReport.show(this));
         LinearLayout bugBody = findViewById(R.id.profileBody);
         if (bugBody != null) {
-            bugBody.addView(friendsButton);
+            if (!parentRole) bugBody.addView(friendsButton);
             bugBody.addView(bugButton);
         }
 
