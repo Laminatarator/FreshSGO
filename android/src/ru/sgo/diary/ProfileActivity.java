@@ -120,8 +120,6 @@ public class ProfileActivity extends Activity {
         addRow("ID пользователя", String.valueOf(Store.getLong(this, "userId", 0)), false);
 
         final boolean parentRole = UserRole.isParent(this);
-        addActionRow("Кто вы в приложении", UserRole.label(this),
-                v -> UserRole.choose(this, this::recreate));
         addActionRow("Статистика класса", "диаграммы", v -> startActivity(new Intent(this, ClassStatsActivity.class)));
         if (!parentRole) {
             visibilityValue = addActionRow("Кто видит мои оценки", "…", v -> chooseVisibility());

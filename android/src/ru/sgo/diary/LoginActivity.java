@@ -216,8 +216,10 @@ public class LoginActivity extends Activity {
                 Store.set(this, "webCookies", session.webCookies);
                 ui.post(() -> {
                     setBusy(false);
-                    startActivity(new Intent(this, MainActivity.class));
-                    finish();
+                    PrivacyConsent.ensure(this, () -> UserRole.ensureSelected(this, () -> {
+                        startActivity(new Intent(this, MainActivity.class));
+                        finish();
+                    }));
                 });
             } catch (final Exception e) {
                 ui.post(() -> {

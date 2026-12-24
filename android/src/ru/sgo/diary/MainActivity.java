@@ -155,10 +155,6 @@ public class MainActivity extends Activity {
         updateWeekLabel();
         selectTab(0);
         applyRoleUi();
-        UserRole.ensureSelected(this, () -> {
-            applyRoleUi();
-            if (UserRole.isParent(this) && tab == 4) selectTab(0);
-        });
         findViewById(R.id.weekToday).setBackground(Ui.round(this, ThemeManager.light(this), 18));
         checkServers();
         renderCached();

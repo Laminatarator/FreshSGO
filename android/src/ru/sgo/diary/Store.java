@@ -110,7 +110,6 @@ public final class Store {
                 .remove("annSeenDate").remove("fetchedAt").remove("mailUnread")
                 .remove("tobeAiLastReport").remove("tobeAiRequests").remove("tobeAiTokens")
                 .remove("tobeAiChat").remove("tobeAiLastPayload");
-        editor.remove("userRole");
         removeCaches(p, editor);
         editor.apply();
     }
@@ -132,7 +131,6 @@ public final class Store {
                 .remove("tobeAiKey").remove("tobeAiKeyOwner").remove("tobeAiLastReport")
                 .remove("tobeAiRequests").remove("tobeAiTokens")
                 .remove("tobeAiChat").remove("tobeAiLastPayload");
-        editor.remove("userRole");
         AdminApi.setAuthToken("");
         removeCaches(p, editor);
         editor.apply();

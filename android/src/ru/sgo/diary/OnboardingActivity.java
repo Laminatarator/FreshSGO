@@ -210,8 +210,10 @@ public class OnboardingActivity extends Activity {
                 Store.set(this, "onboarded", "1");
                 ui.post(() -> {
                     progress.setVisibility(View.GONE);
-                    startActivity(new Intent(this, MainActivity.class));
-                    finish();
+                    PrivacyConsent.ensure(this, () -> UserRole.ensureSelected(this, () -> {
+                        startActivity(new Intent(this, MainActivity.class));
+                        finish();
+                    }));
                 });
             } catch (final Exception e) {
                 ui.post(() -> {
