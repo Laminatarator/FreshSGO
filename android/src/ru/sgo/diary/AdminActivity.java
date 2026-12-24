@@ -16,6 +16,8 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Locale;
+
 /** Админ-панель FreshSGO: количество зарегистрированных аккаунтов. */
 public class AdminActivity extends Activity {
 
@@ -82,6 +84,10 @@ public class AdminActivity extends Activity {
         todayView.setPadding(0, Ui.dp(this, 10), 0, 0);
         card.addView(todayView);
         content.addView(card);
+        JSONObject apiKeys = stats.optJSONObject("apiKeys");
+        if (apiKeys != null) {
+            renderApiKeys(apiKeys);
+        }
         int bugsTotal = stats.optInt("bugsTotal", 0);
         TextView bugsTitle = Ui.text(this, "Баг-репорты (" + bugsTotal + ")", 16, Ui.TEXT, true);
         bugsTitle.setPadding(Ui.dp(this, 4), Ui.dp(this, 16), 0, Ui.dp(this, 6));
@@ -162,5 +168,118 @@ public class AdminActivity extends Activity {
                     11, Ui.SECONDARY, false));
             content.addView(row);
         }
+    }
+
+    private void renderApiKeys(JSONObject api) {
+        int total = api.optInt("total", 0);
+        int assigned = api.optInt("assigned", 0);
+        int free = api.optInt("remaining", 0);
+        int monthReq = api.optInt("monthRequests", 0);
+        long monthTok = api.optLong("monthTotalTokens", 0);
+        int avg = api.optInt("avgTokensPerRequest", 0);
+        int limit = api.optInt("monthlyLimit", 8);
+        String month = api.optString("month", "");
+
+        TextView title = Ui.text(this, "API-ключи", 16, Ui.TEXT, true);
+        title.setPadding(Ui.dp(this, 4), Ui.dp(this, 16), 0, Ui.dp(this, 6));
+        content.addView(title);
+
+        LinearLayout summary = Ui.card(this);
+        summary.addView(Ui.text(this,
+                "Всего ключей: " + total + " · занято: " + assigned + " · свободно: " + free,
+                14, Ui.TEXT, true));
+        summary.addView(Ui.text(this,
+                month + ": " + fmtInt(monthReq) + " запросов · " + fmtInt(monthTok)
+                        + " токенов · ≈" + fmtInt(avg) + " токенов/запрос",
+                12, Ui.SECONDARY, false));
+        summary.addView(Ui.text(this,
+                "Лимиты помесячные: " + limit + " запросов и 25 000 токенов на обычный ключ. ∞ — безлимит.",
+                11, Ui.SECONDARY, false));
+
+        JSONArray keys = api.optJSONArray("keys");
+        int assignedReqLeft = 0;
+        long assignedTokLeft = 0;
+        if (keys != null) {
+            for (int i = 0; i < keys.length(); i++) {
+                JSONObject k = keys.optJSONObject(i);
+                if (k == null || k.isNull("assignedUserId") || k.optBoolean("unlimited", false)) {
+                    continue;
+                }
+                assignedReqLeft += k.optInt("requestsRemaining", 0);
+                assignedTokLeft += k.optLong("tokensRemaining", 0);
+            }
+        }
+        if (assigned > 0) {
+            summary.addView(Ui.text(this,
+                    "На выданных обычных ключах осталось: " + fmtInt(assignedReqLeft)
+                            + " запросов · " + fmtInt(assignedTokLeft) + " токенов",
+                    12, 0xFF5C4A00, true));
+        }
+        content.addView(summary);
+
+        if (keys == null) {
+            return;
+        }
+        for (int i = 0; i < keys.length(); i++) {
+            JSONObject k = keys.optJSONObject(i);
+            if (k == null) {
+                continue;
+            }
+            long uid = k.isNull("assignedUserId") ? 0 : k.optLong("assignedUserId", 0);
+            String label = str(k, "label");
+            if (label.isEmpty()) {
+                label = "—";
+            }
+            boolean unlimited = k.optBoolean("unlimited", false);
+            int req = k.optInt("monthRequests", 0);
+            long tok = k.optLong("monthTotalTokens", 0);
+            long tokenLimit = k.optLong("tokenLimit", 25000);
+
+            LinearLayout key = Ui.card(this);
+            key.addView(Ui.text(this,
+                    "ID " + k.optInt("id", 0) + " · " + label + " → "
+                            + (uid > 0 ? "ID пользователя " + uid : "свободен"),
+                    14, Ui.TEXT, true));
+            String reqLine = unlimited
+                    ? fmtInt(req) + " / ∞ · без лимита"
+                    : fmtInt(req) + " / " + fmtInt(limit) + " · осталось "
+                    + fmtInt(k.optInt("requestsRemaining", Math.max(0, limit - req)));
+            String tokLine = unlimited
+                    ? fmtInt(tok) + " / ∞ · без лимита"
+                    : fmtInt(tok) + " / " + fmtInt(tokenLimit) + " · осталось "
+                    + fmtInt(k.optLong("tokensRemaining", Math.max(0L, tokenLimit - tok)));
+            key.addView(Ui.text(this, "Запросы: " + reqLine, 12, Ui.TEXT, false));
+            key.addView(Ui.text(this, "Токены: " + tokLine, 12, Ui.TEXT, false));
+            key.addView(Ui.text(this,
+                    "Вход: " + fmtInt(k.optLong("monthPromptTokens", 0))
+                            + " · ответ: " + fmtInt(k.optLong("monthCompletionTokens", 0)),
+                    11, Ui.SECONDARY, false));
+
+            String assignedAt = str(k, "assignedAt");
+            String lastUsed = str(k, "lastUsed");
+            StringBuilder meta = new StringBuilder();
+            if (!assignedAt.isEmpty()) {
+                meta.append("Привязан: ").append(assignedAt);
+            }
+            if (!lastUsed.isEmpty()) {
+                if (meta.length() > 0) {
+                    meta.append('\n');
+                }
+                meta.append("Использован: ").append(lastUsed);
+            }
+            if (meta.length() > 0) {
+                key.addView(Ui.text(this, meta.toString(), 11, Ui.SECONDARY, false));
+            }
+            content.addView(key);
+        }
+    }
+
+    private static String str(JSONObject o, String key) {
+        Object v = o.opt(key);
+        return v == null || v == JSONObject.NULL ? "" : String.valueOf(v);
+    }
+
+    private static String fmtInt(long value) {
+        return String.format(Locale.US, "%,d", value).replace(',', ' ');
     }
 }
