@@ -27,7 +27,7 @@ import java.util.Map;
 
 /**
  * ToBe AI: сервер выдаёт доступ (без показа ключа), а отчёт считает
- * сервер FreshSGO через DeepSeek. В приложении — красивый чат с Тоби.
+ * сервер FreshSGO через ToBe AI. В приложении — красивый чат с Тоби.
  */
 public final class TobyReport {
 
@@ -260,7 +260,7 @@ public final class TobyReport {
                         + "Имя для обращения, оценки и веса, предметы, долги, прошлые периоды и дни до конца периода.\n"
                         + "Без ФИО полностью, школы, класса, ID СГО, учителей, почты и вложений.\n\n"
                         + (payload.isEmpty() ? "JSON появится после первого отчёта." : payload)
-                        + "\n\nКлюч DeepSeek хранится только на сервере FreshSGO.";
+                        + "\n\nКлюч ToBe AI хранится только на сервере FreshSGO.";
                 TextView d = Ui.text(a, info, 10, Ui.TEXT, false);
                 d.setTypeface(Typeface.MONOSPACE);
                 d.setLineSpacing(dp(a, 2), 1f);
@@ -272,7 +272,7 @@ public final class TobyReport {
                 dlp.topMargin = dp(a, 4);
                 card.addView(d, dlp);
             }
-            TextView foot = Ui.text(a, "Ключ DeepSeek не покидает сервер FreshSGO и нигде не показывается в приложении.",
+            TextView foot = Ui.text(a, "Ключ ToBe AI не покидает сервер FreshSGO и нигде не показывается в приложении.",
                     10, Ui.SECONDARY, false);
             foot.setPadding(dp(a, 4), dp(a, 12), dp(a, 4), 0);
             foot.setLineSpacing(dp(a, 2), 1f);
@@ -533,8 +533,8 @@ public final class TobyReport {
             msg = "Доступ к ИИ не найден. Получи его заново.";
         } else if ("too_many_requests".equals(err)) {
             msg = "Слишком много запросов подряд. Немного подожди.";
-        } else if ("deepseek_error".equals(err)) {
-            msg = "DeepSeek не ответил: " + res.optString("message", "попробуй ещё раз.");
+        } else if ("tobe_ai_error".equals(err)) {
+            msg = "ToBe AI не ответил: " + res.optString("message", "попробуй ещё раз.");
         } else {
             msg = "Не удалось составить отчёт. Попробуй ещё раз.";
         }

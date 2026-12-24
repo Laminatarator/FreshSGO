@@ -9,7 +9,7 @@ import android.widget.Button;
 /** Согласие с Политикой конфиденциальности при первом запуске. */
 public final class PrivacyConsent {
 
-    public static final String VERSION = "2026-12-20-ai";
+    public static final String VERSION = "2026-12-24-tobe-ai";
 
     private PrivacyConsent() {
     }
