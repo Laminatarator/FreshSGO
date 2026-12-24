@@ -1597,7 +1597,7 @@ public class MainActivity extends Activity {
                     }
                     JSONObject term = t.optJSONObject("term");
                     String tn = term == null ? "" : clean(term, "name");
-                    String mark = clean(t, "mark");
+                    String mark = GradeValue.mark(t.opt("mark"));
                     String avg = clean(t, "avgMark");
                     if (mark.isEmpty() && avg.isEmpty()) {
                         continue;
@@ -1617,7 +1617,7 @@ public class MainActivity extends Activity {
                     }
                     JSONObject period = y.optJSONObject("period");
                     String pn = period == null ? "" : clean(period, "periodName");
-                    String mark = clean(y, "mark");
+                    String mark = GradeValue.mark(y.opt("mark"));
                     if (mark.isEmpty()) {
                         continue;
                     }
@@ -2617,19 +2617,7 @@ public class MainActivity extends Activity {
     }
 
     private static String markOf(JSONObject a) {
-        Object r = a.opt("result");
-        if (r == null || r == JSONObject.NULL) {
-            return "";
-        }
-        if (r instanceof Number) {
-            double d = ((Number) r).doubleValue();
-            if (d == Math.rint(d)) {
-                return String.valueOf((int) d);
-            }
-            return String.valueOf(d);
-        }
-        String s = String.valueOf(r).trim();
-        return "null".equalsIgnoreCase(s) ? "" : s;
+        return GradeValue.mark(a.opt("result"));
     }
 
     private static Double numberOf(JSONObject o, String... keys) {
@@ -2638,15 +2626,9 @@ public class MainActivity extends Activity {
             if (v == null || v == JSONObject.NULL) {
                 continue;
             }
-            if (v instanceof Number) {
-                return ((Number) v).doubleValue();
-            }
-            String s = String.valueOf(v).trim().replace(',', '.');
-            if (s.matches("\\d+(\\.\\d+)?")) {
-                try {
-                    return Double.parseDouble(s);
-                } catch (Exception ignored) {
-                }
+            Double d = GradeValue.number(v);
+            if (d != null) {
+                return d;
             }
         }
         return null;

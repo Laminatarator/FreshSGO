@@ -237,19 +237,7 @@ public class PollReceiver extends BroadcastReceiver {
     }
 
     private static String markOf(JSONObject a) {
-        Object r = a.opt("result");
-        if (r == null || r == JSONObject.NULL) {
-            return "";
-        }
-        if (r instanceof Number) {
-            double d = ((Number) r).doubleValue();
-            if (d == Math.rint(d)) {
-                return String.valueOf((int) d);
-            }
-            return String.valueOf(d);
-        }
-        String s = String.valueOf(r).trim();
-        return "null".equalsIgnoreCase(s) ? "" : s;
+        return GradeValue.mark(a.opt("result"));
     }
 
     private static String clean(JSONObject o, String key) {

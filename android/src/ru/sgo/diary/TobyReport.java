@@ -749,7 +749,7 @@ public final class TobyReport {
                         JSONArray bucket = previous.get(tid);
                         if (bucket == null) continue;
                         Object markObj = tt.opt("mark");
-                        String mark = markObj == null || markObj == JSONObject.NULL ? "" : String.valueOf(markObj);
+                        String mark = GradeValue.mark(markObj);
                         Object avgObj = tt.opt("avgMark");
                         Double avg = avgObj instanceof Number ? ((Number) avgObj).doubleValue() : null;
                         if (mark.isEmpty() && avg == null) continue;

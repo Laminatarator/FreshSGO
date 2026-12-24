@@ -544,42 +544,15 @@ public class ReportActivity extends Activity {
     }
 
     private static Double parseMark(String mark) {
-        if (mark == null || mark.isEmpty()) {
-            return null;
-        }
-        try {
-            return Double.parseDouble(mark.trim().replace(',', '.'));
-        } catch (Exception e) {
-            return null;
-        }
+        return GradeValue.number(mark);
     }
 
     private static String markOf(JSONObject a) {
-        Object r = a.opt("result");
-        if (r == null || r == JSONObject.NULL) {
-            return "";
-        }
-        if (r instanceof Number) {
-            double d = ((Number) r).doubleValue();
-            return d == Math.rint(d) ? String.valueOf((int) d) : String.valueOf(d);
-        }
-        String s = String.valueOf(r).trim();
-        return "null".equalsIgnoreCase(s) ? "" : s;
+        return GradeValue.mark(a.opt("result"));
     }
 
     private static Double numberOf(JSONObject o, String key) {
-        Object v = o.opt(key);
-        if (v == null || v == JSONObject.NULL) {
-            return null;
-        }
-        if (v instanceof Number) {
-            return ((Number) v).doubleValue();
-        }
-        try {
-            return Double.parseDouble(String.valueOf(v).trim().replace(',', '.'));
-        } catch (Exception e) {
-            return null;
-        }
+        return GradeValue.number(o.opt(key));
     }
 
     private static String clean(JSONObject o, String key) {
