@@ -94,9 +94,12 @@ public final class Ui {
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(ThemeManager.adaptTextColor(c, color));
-        t.setLineSpacing(dp(c, 2), 1f);
+        t.setLineSpacing(dp(c, ThemeManager.isDark(c) ? 3 : 2), 1f);
         if (bold) {
             t.setTypeface(Typeface.DEFAULT_BOLD);
+        } else if (ThemeManager.isDark(c)) {
+            // На тёмном фоне тонкий обычный шрифт выглядит «просвечивающим».
+            t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
         return t;
     }

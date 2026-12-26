@@ -215,14 +215,27 @@ public final class ThemeManager {
             return color;
         }
         if (color == ON_ACCENT[NAMES.length - 1]) {
-            return color; // контрастный текст на жёлтых кнопках и в шапке
+            return color; // контрастный текст на цветных кнопках и в шапке
+        }
+        int alpha = Color.alpha(color);
+        if (color == 0xFF1F1B0A || color == 0xFF000000) {
+            return (0xFFF1F4FA & 0x00FFFFFF) | (alpha << 24);
+        }
+        if (color == 0xFF7A7059 || color == 0xFF8A7A55) {
+            return (0xFFC8D2E1 & 0x00FFFFFF) | (alpha << 24);
+        }
+        if (color == 0xFF5C4A00 || color == 0xFF3F3413) {
+            return (0xFFD5DFEF & 0x00FFFFFF) | (alpha << 24);
+        }
+        if (color == 0xFFB3AA93) {
+            return (0xFFD0D9E7 & 0x00FFFFFF) | (alpha << 24);
         }
         int r = Color.red(color), g = Color.green(color), b = Color.blue(color);
         float luminance = 0.2126f * r + 0.7152f * g + 0.0722f * b;
         if (luminance >= 150f) {
             return color;
         }
-        float factor = (218f - luminance) / (255f - luminance);
+        float factor = (232f - luminance) / (255f - luminance);
         return Color.argb(Color.alpha(color),
                 Math.min(255, Math.round(r + (255 - r) * factor)),
                 Math.min(255, Math.round(g + (255 - g) * factor)),
