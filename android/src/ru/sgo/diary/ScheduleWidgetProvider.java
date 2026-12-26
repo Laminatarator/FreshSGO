@@ -125,14 +125,15 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
                 R.drawable.widget_bg_yellow, R.drawable.widget_bg_blue,
                 R.drawable.widget_bg_green, R.drawable.widget_bg_purple
         };
-        int dark = ThemeManager.dark(context);
+        int foreground = ThemeManager.onAccent(context);
+        int softForeground = (foreground & 0x00FFFFFF) | 0xCC000000;
         views.setInt(R.id.widgetRoot, "setBackgroundResource", backgrounds[theme]);
-        views.setTextColor(R.id.widgetEyebrow, dark);
-        views.setTextColor(R.id.widgetSuffix, dark);
-        views.setTextColor(R.id.widgetBigValue, dark);
-        views.setTextColor(R.id.widgetCountdown, dark);
-        views.setTextColor(R.id.widgetTitle, Ui.TEXT);
-        views.setTextColor(R.id.widgetDetail, Ui.SECONDARY);
+        views.setTextColor(R.id.widgetEyebrow, foreground);
+        views.setTextColor(R.id.widgetSuffix, softForeground);
+        views.setTextColor(R.id.widgetBigValue, foreground);
+        views.setTextColor(R.id.widgetCountdown, foreground);
+        views.setTextColor(R.id.widgetTitle, foreground);
+        views.setTextColor(R.id.widgetDetail, softForeground);
 
         views.setTextViewText(R.id.widgetEyebrow, state.eyebrow);
         views.setTextViewText(R.id.widgetSuffix, state.suffix);
@@ -215,7 +216,8 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
         }
 
         if (current != null) {
-            state.eyebrow = "ИДЁТ УРОК";
+            int number = lessons.indexOf(current) + 1;
+            state.eyebrow = "УРОК " + number + " ИЗ " + lessons.size();
             state.suffix = "до перемены";
             state.title = nonEmpty(current.subject, "Урок");
             state.chronometer = true;
@@ -225,18 +227,20 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
             if (!current.room.isEmpty()) {
                 detail.append(" · каб. ").append(current.room);
             }
-            state.detail = detail.toString();
-            state.nextLine = next == null
-                    ? "После урока — перемена"
-                    : "Далее: " + nonEmpty(next.subject, "Урок") + " · " + clock(next.start);
+            int progress = progressPercent(current.start, current.end, now);
+            state.detail = progressDots(progress) + " " + progress + "%\n" + detail;
+            state.nextLine = "";
             state.nextUpdateAt = current.end + 1000L;
         } else if (previous != null && next != null && now < next.start) {
             state.eyebrow = "ПЕРЕМЕНА";
-            state.suffix = "за урок";
-            state.title = nonEmpty(previous.subject, "Урок");
-            state.bigValue = lessonGrade(grades, previous.id);
-            state.detail = "Оценка за урок" + (state.bigValue.equals("—") ? " пока не выставлена" : "");
-            state.nextLine = "Следующий: " + nonEmpty(next.subject, "Урок") + " · " + clock(next.start);
+            state.suffix = "до урока";
+            state.title = nonEmpty(previous.subject, "Урок") + " · " + lessonGrade(grades, previous.id);
+            state.chronometer = true;
+            state.lessonEndsIn = Math.max(1000L, next.start - now);
+            int progress = progressPercent(previous.end, next.start, now);
+            state.detail = progressDots(progress) + " " + progress + "%\nСледующий: "
+                    + nonEmpty(next.subject, "Урок") + " · " + clock(next.start);
+            state.nextLine = "";
             state.nextUpdateAt = next.start + 1000L;
         } else {
             WeekAverage avg = weeklyAverage(grades, nowCal);
@@ -263,6 +267,23 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
             state.nextUpdateAt = nextMidnight(now);
         }
         return state;
+    }
+
+    private static int progressPercent(long start, long end, long now) {
+        if (end <= start) {
+            return 0;
+        }
+        long value = (now - start) * 100L / (end - start);
+        return (int) Math.max(0L, Math.min(100L, value));
+    }
+
+    private static String progressDots(int percent) {
+        int filled = (int) Math.round(Math.max(0, Math.min(100, percent)) / 100.0 * 8.0);
+        StringBuilder result = new StringBuilder(8);
+        for (int i = 0; i < 8; i++) {
+            result.append(i < filled ? '\u25B0' : '\u25B1');
+        }
+        return result.toString();
     }
 
     private static List<Lesson> lessonsForDay(Context context, long studentId, Calendar now) {
