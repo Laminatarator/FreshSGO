@@ -125,23 +125,23 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
                 R.drawable.widget_bg_yellow, R.drawable.widget_bg_blue,
                 R.drawable.widget_bg_green, R.drawable.widget_bg_purple
         };
-        int accent = ThemeManager.accent(context);
         int dark = ThemeManager.dark(context);
         views.setInt(R.id.widgetRoot, "setBackgroundResource", backgrounds[theme]);
-        views.setInt(R.id.widgetAccent, "setBackgroundColor", accent);
         views.setTextColor(R.id.widgetEyebrow, dark);
         views.setTextColor(R.id.widgetSuffix, dark);
         views.setTextColor(R.id.widgetBigValue, dark);
         views.setTextColor(R.id.widgetCountdown, dark);
         views.setTextColor(R.id.widgetTitle, Ui.TEXT);
         views.setTextColor(R.id.widgetDetail, Ui.SECONDARY);
-        views.setTextColor(R.id.widgetNext, Ui.SECONDARY);
 
         views.setTextViewText(R.id.widgetEyebrow, state.eyebrow);
         views.setTextViewText(R.id.widgetSuffix, state.suffix);
         views.setTextViewText(R.id.widgetTitle, state.title);
-        views.setTextViewText(R.id.widgetDetail, state.detail);
-        views.setTextViewText(R.id.widgetNext, state.nextLine);
+        String detail = state.detail == null ? "" : state.detail;
+        if (state.nextLine != null && !state.nextLine.isEmpty()) {
+            detail = detail.isEmpty() ? state.nextLine : detail + "\n" + state.nextLine;
+        }
+        views.setTextViewText(R.id.widgetDetail, detail);
         if (state.chronometer) {
             views.setViewVisibility(R.id.widgetCountdown, View.VISIBLE);
             views.setViewVisibility(R.id.widgetBigValue, View.GONE);
