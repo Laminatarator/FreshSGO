@@ -3,7 +3,9 @@ package ru.sgo.diary;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,17 +18,21 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /** Админ-панель FreshSGO: количество зарегистрированных аккаунтов. */
 public class AdminActivity extends Activity {
 
     private static final String TAG = "FreshSGO";
+    private static final int REQ_EXPORT_LOG = 901;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout content;
     private View loading;
     private String token;
+    private String pendingLogExport;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -135,6 +141,8 @@ public class AdminActivity extends Activity {
                         11, Ui.SECONDARY, false));
                 final String logText = b.optString("log", "");
                 if (!logText.isEmpty()) {
+                    final long exportUserId = b.optLong("userId", 0);
+                    final String exportCreated = b.optString("created", "");
                     final TextView logView = Ui.text(this, logText, 10, Ui.SECONDARY, false);
                     logView.setTypeface(Typeface.MONOSPACE);
                     logView.setBackground(Ui.round(this, 0xFFF6F1E2, 10));
@@ -162,6 +170,10 @@ public class AdminActivity extends Activity {
                         }
                     });
                     actions.addView(copy);
+                    TextView export = Ui.text(this, "Сохранить .txt", 12, ThemeManager.dark(this), true);
+                    export.setPadding(Ui.dp(this, 12), 0, 0, 0);
+                    export.setOnClickListener(v -> exportLog(exportUserId, exportCreated, logText));
+                    actions.addView(export);
                     bugRow.addView(actions);
                     bugRow.addView(logView);
                 }
@@ -194,6 +206,51 @@ public class AdminActivity extends Activity {
                     11, Ui.SECONDARY, false));
             content.addView(row);
         }
+    }
+
+    private void exportLog(long userId, String created, String logText) {
+        pendingLogExport = logText;
+        String stamp = created == null ? "" : created.replaceAll("[^0-9A-Za-z_-]", "-");
+        stamp = stamp.replaceAll("-+", "-");
+        if (stamp.length() > 24) {
+            stamp = stamp.substring(0, 24);
+        }
+        String name = "FreshSGO-log-" + userId + (stamp.isEmpty() ? "" : "-" + stamp) + ".txt";
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TITLE, name);
+        try {
+            startActivityForResult(intent, REQ_EXPORT_LOG);
+        } catch (Exception e) {
+            pendingLogExport = null;
+            Toast.makeText(this, "Не удалось открыть сохранение файла", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_EXPORT_LOG) {
+            return;
+        }
+        String log = pendingLogExport;
+        pendingLogExport = null;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || log == null) {
+            return;
+        }
+        Uri uri = data.getData();
+        try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+            if (os == null) {
+                throw new Exception("no output stream");
+            }
+            os.write(log.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            Log.w(TAG, "log export failed", e);
+            Toast.makeText(this, "Не удалось сохранить лог", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(this, "Лог сохранён в TXT", Toast.LENGTH_LONG).show();
     }
 
     private void renderApiKeys(JSONObject api) {

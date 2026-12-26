@@ -71,7 +71,10 @@ public final class BugReport {
         final String log = withLog ? Logs.capture(activity) : "";
         new Thread(() -> {
             try {
-                AdminApi.bugReport("clientenc:" + Secure.encrypt(value), userId, version, log);
+                // The server already encrypts bug reports at rest. Do not encrypt the
+                // description with the device-only Android Keystore key: the admin
+                // panel cannot read such reports. Logs were already sent in plain form.
+                AdminApi.bugReport(value, userId, version, log);
                 activity.runOnUiThread(() -> Toast.makeText(activity,
                         "Спасибо! Отчет об ошибке отправлен", Toast.LENGTH_LONG).show());
             } catch (Exception e) {
