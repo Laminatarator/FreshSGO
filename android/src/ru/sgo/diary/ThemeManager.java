@@ -10,18 +10,19 @@ import android.graphics.PorterDuff;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 /** Цветовые темы приложения (акцентные) и их применение. */
 public final class ThemeManager {
 
     public static final String[] NAMES = {"Жёлтая", "Синяя", "Зелёная", "Фиолетовая", "Тёмная"};
-    private static final int[] ACCENT = {0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0, 0xFFFFD60A};
-    private static final int[] ON_ACCENT = {0xFF1F1B0A, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF241D08};
-    private static final int[] LIGHT = {0xFFFFF7DA, 0xFFE8F1FF, 0xFFE6F6EE, 0xFFF3E9FF, 0xFF2B2A22};
-    private static final int[] DARK = {0xFFE0B000, 0xFF1C64C4, 0xFF1E8449, 0xFF7B3FBF, 0xFFC9A000};
-    private static final int[] BG = {0xFFFFF9E8, 0xFFF4F9FF, 0xFFF2FBF6, 0xFFFAF4FF, 0xFF111318};
-    private static final int[] SWATCH = {0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0, 0xFF1C1F27};
+    private static final int[] ACCENT = {0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0, 0xFF365A86};
+    private static final int[] ON_ACCENT = {0xFF1F1B0A, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF3F7FE};
+    private static final int[] LIGHT = {0xFFFFF7DA, 0xFFE8F1FF, 0xFFE6F6EE, 0xFFF3E9FF, 0xFF1D2939};
+    private static final int[] DARK = {0xFFE0B000, 0xFF1C64C4, 0xFF1E8449, 0xFF7B3FBF, 0xFFA9C6F5};
+    private static final int[] BG = {0xFFFFF9E8, 0xFFF4F9FF, 0xFFF2FBF6, 0xFFFAF4FF, 0xFF0D131B};
+    private static final int[] SWATCH = {0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0, 0xFF1F3148};
 
     public static final int GREEN = 0xFF00E676;
     public static final int RED = 0xFFFF1744;
@@ -49,11 +50,11 @@ public final class ThemeManager {
     }
 
     public static int cardColor(Context c) {
-        return isDark(c) ? 0xFF1B1F27 : 0xFFFFFFFF;
+        return isDark(c) ? 0xFF171E29 : 0xFFFFFFFF;
     }
 
     public static int dividerColor(Context c) {
-        return isDark(c) ? 0xFF343A45 : 0xFFE4DCC6;
+        return isDark(c) ? 0xFF2B394B : 0xFFE4DCC6;
     }
 
     public static void set(Context c, int i) {
@@ -93,7 +94,7 @@ public final class ThemeManager {
 
     /** Цвета текста на виджете: в тёмной теме фон тёмный, поэтому текст светлый. */
     public static int widgetForeground(Context c) {
-        return isDark(c) ? 0xFFF2EFE7 : onAccent(c);
+        return isDark(c) ? 0xFFF2F6FC : onAccent(c);
     }
 
     /** Применить тему ко всему экрану: статус-бар, фон, жёлтые элементы. */
@@ -194,6 +195,12 @@ public final class ThemeManager {
                 }
             }
         }
+        if (view instanceof ProgressBar) {
+            ((ProgressBar) view).setIndeterminateTintList(
+                    android.content.res.ColorStateList.valueOf(DARK[NAMES.length - 1]));
+            ((ProgressBar) view).setProgressTintList(
+                    android.content.res.ColorStateList.valueOf(DARK[NAMES.length - 1]));
+        }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -232,12 +239,23 @@ public final class ThemeManager {
         if (luminance < 150f) {
             return color;
         }
+        for (int i = 0; i < NAMES.length - 1; i++) {
+            if (color == BG[i]) {
+                return BG[NAMES.length - 1];
+            }
+        }
+        if (isAccentYellow(color)) {
+            return ACCENT[NAMES.length - 1];
+        }
+        if (isLightYellow(color)) {
+            return LIGHT[NAMES.length - 1];
+        }
         float[] hsv = new float[3];
         Color.RGBToHSV(r, g, b, hsv);
         if (hsv[1] > 0.35f) {
             return color; // яркий акцент (жёлтый, синий, зелёный, красный) сохраняем
         }
-        return 0xFF1B1F27;
+        return 0xFF171E29;
     }
 
     public static int adaptBorderColor(Context c, int color) {
@@ -246,7 +264,7 @@ public final class ThemeManager {
         }
         float[] hsv = new float[3];
         Color.colorToHSV(color, hsv);
-        return hsv[2] > 0.75f && hsv[1] < 0.35f ? 0xFF343A45 : color;
+        return hsv[2] > 0.75f && hsv[1] < 0.35f ? 0xFF2B394B : color;
     }
 
     private static void colorHeaderTexts(ViewGroup group, int color) {
