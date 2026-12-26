@@ -55,6 +55,23 @@ public class OnboardingActivity extends Activity {
         progress = findViewById(R.id.onbProgress);
         errorView = findViewById(R.id.onbError);
 
+        if ("1".equals(Store.get(this, "onboarded", ""))) {
+            TextView title = findViewById(R.id.onbTitle);
+            TextView subtitle = findViewById(R.id.onbSubtitle);
+            title.setText("Вход в аккаунт");
+            subtitle.setText("Школа уже выбрана — введите логин и пароль");
+        }
+        schoolId = Store.getInt(this, "schoolId", 0);
+        schoolName = Store.get(this, "schoolName", "");
+        if (!schoolName.isEmpty()) {
+            schoolView.setText(schoolName);
+        }
+        loginView.setText(Store.get(this, "login", ""));
+        String rememberedQuery = Store.get(this, "schoolQuery", "");
+        if (!rememberedQuery.isEmpty()) {
+            queryView.setText(rememberedQuery);
+        }
+
         buildThemeRow();
         buildPresets();
         applyTheme();
@@ -131,18 +148,22 @@ public class OnboardingActivity extends Activity {
     }
 
     private void search() {
-        String query = queryView.getText().toString().trim();
+        searchFor(queryView.getText().toString().trim());
+    }
+
+    private void searchFor(final String query) {
         if (query.length() < 2) {
             Toast.makeText(this, "Введите хотя бы 2 символа", Toast.LENGTH_SHORT).show();
             return;
         }
+        Store.set(this, "schoolQuery", query);
         progress.setVisibility(View.VISIBLE);
         new Thread(() -> {
             try {
-                final List<JSONObject> list = SgoApi.searchSchools(BASE, query);
+                final List<JSONObject> list = SgoApi.searchSchools(Store.base(this), query);
                 ui.post(() -> {
                     progress.setVisibility(View.GONE);
-                    showSchools(list);
+                    showSchools(list, query);
                 });
             } catch (Exception e) {
                 ui.post(() -> {
@@ -153,29 +174,21 @@ public class OnboardingActivity extends Activity {
         }).start();
     }
 
-    private void showSchools(List<JSONObject> list) {
-        if (list.isEmpty()) {
-            Toast.makeText(this, "Школы не найдены", Toast.LENGTH_LONG).show();
-            return;
-        }
-        final String[] names = new String[list.size()];
-        for (int i = 0; i < list.size(); i++) {
-            JSONObject o = list.get(i);
-            String shortName = o.optString("shortName", "");
-            String full = o.optString("name", "");
-            names[i] = full.isEmpty() ? shortName : full;
-        }
-        Ui.alert(this)
-                .setTitle("Выберите школу")
-                .setItems(names, (d, which) -> {
-                    JSONObject o = list.get(which);
-                    schoolId = o.optInt("id", 0);
-                    schoolName = o.optString("shortName", o.optString("name", ""));
+    private void showSchools(List<JSONObject> list, String query) {
+        SchoolPicker.show(this, list, schoolId, query,
+                school -> {
+                    schoolId = school.optInt("id", 0);
+                    schoolName = school.optString("shortName", school.optString("name", ""));
+                    if (schoolName.isEmpty()) {
+                        schoolName = "Школа";
+                    }
                     schoolView.setText(schoolName);
                     schoolView.setTextColor(ThemeManager.adaptTextColor(this, Ui.TEXT));
-                })
-                .setNegativeButton("Отмена", null)
-                .show();
+                },
+                refinedQuery -> {
+                    queryView.setText(refinedQuery);
+                    searchFor(refinedQuery);
+                });
     }
 
     private void start() {
@@ -194,8 +207,9 @@ public class OnboardingActivity extends Activity {
         progress.setVisibility(View.VISIBLE);
         new Thread(() -> {
             try {
-                SgoApi.Session session = SgoApi.login(BASE, schoolId, login, password);
-                Store.set(this, "base", BASE);
+                String base = Store.base(this);
+                SgoApi.Session session = SgoApi.login(base, schoolId, login, password);
+                Store.set(this, "base", base);
                 Store.set(this, "login", login);
                 Store.setInt(this, "schoolId", schoolId);
                 Store.set(this, "schoolName", schoolName);
@@ -203,6 +217,8 @@ public class OnboardingActivity extends Activity {
                 Store.set(this, "refresh", session.refreshToken);
                 Store.setLong(this, "tokenExpires", session.expiresAt);
                 Store.clearSessionDataOnly(this);
+                // Имя пользователя можно подставлять после выхода; пароль не хранится.
+                Store.set(this, "login", login);
                 Store.set(this, "webAt", session.webAt);
                 Store.set(this, "webRefresh", session.webRefresh);
                 Store.setLong(this, "webAtExpires", session.webExpiresAt);

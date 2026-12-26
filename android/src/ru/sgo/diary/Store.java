@@ -127,7 +127,7 @@ public final class Store {
                 .remove("annSeenDate").remove("fetchedAt").remove("mailUnread")
                 // сервер друзей: токен и снимок оценок не должны переживать выход
                 .remove("friendToken").remove("myGradesSnapshot").remove("gradesVisibility")
-                .remove("lastRegister").remove("login")
+                .remove("lastRegister")
                 .remove("tobeAiKey").remove("tobeAiKeyOwner").remove("tobeAiLastReport")
                 .remove("tobeAiRequests").remove("tobeAiTokens")
                 .remove("tobeAiChat").remove("tobeAiLastPayload");

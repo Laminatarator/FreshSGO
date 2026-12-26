@@ -43,7 +43,7 @@ public class LoginActivity extends Activity {
             TestSession.start(this);
             return;
         }
-        if (!Store.hasSession(this) && !"1".equals(Store.get(this, "onboarded", ""))) {
+        if (!Store.hasSession(this)) {
             startActivity(new Intent(this, OnboardingActivity.class));
             finish();
             return;
