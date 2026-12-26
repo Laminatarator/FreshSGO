@@ -939,6 +939,7 @@ public class MainActivity extends Activity {
             if (tab == 1 && marksList.getChildCount() > 0) {
                 // пересчитать подсказки калькулятора после загрузки оценок
             }
+            ScheduleWidgetProvider.updateAll(this);
         });
     }
 
@@ -1106,6 +1107,7 @@ public class MainActivity extends Activity {
             renderAnnouncements(parseArray(ann));
         }
         parseGradeEvents(parseArray(Store.get(this, "grades_" + studentId, "")));
+        ScheduleWidgetProvider.updateAll(this);
     }
 
     private void renderDiary(JSONArray meetings, JSONArray assignments) {
@@ -1468,6 +1470,7 @@ public class MainActivity extends Activity {
     private void renderMarks(String raw, JSONArray subjectList) {
         marksList.removeAllViews();
         addClassStatsBanner();
+        addSmartReportCard(marksList);
         if (raw == null || raw.trim().isEmpty()) {
             addPlaceholder(marksList, "Оценки не загрузились. Нажмите ⟳ в шапке.");
             addReportsSection(marksList);
@@ -1646,11 +1649,10 @@ public class MainActivity extends Activity {
         addReportsSection(marksList);
     }
 
-    /** Блок в самом низу «Оценок»: компиляция всех отчётов «Сетевого города». */
-/** Карточка «Отчёты»: открывает экран официальных PDF-отчётов СГО. */
-    private void addReportsSection(LinearLayout parent) {
+    /** Умный отчёт об успеваемости: сразу под карточкой статистики класса. */
+    private void addSmartReportCard(LinearLayout parent) {
         LinearLayout quickCard = Ui.card(this);
-        quickCard.addView(Ui.text(this, "Быстрый отчёт", 16, Ui.TEXT, true));
+        quickCard.addView(Ui.text(this, "Умный отчёт об успеваемости", 16, Ui.TEXT, true));
         TextView quickSub = Ui.text(this, "Успеваемость и посещаемость — локальный PDF за пару секунд",
                 12, Ui.SECONDARY, false);
         quickSub.setPadding(0, Ui.dp(this, 3), 0, Ui.dp(this, 8));
@@ -1664,6 +1666,10 @@ public class MainActivity extends Activity {
         quickCard.addView(quickBtn);
         parent.addView(quickCard);
 
+    }
+
+    /** Официальные PDF-отчёты «Сетевого города» внизу экрана оценок. */
+    private void addReportsSection(LinearLayout parent) {
         LinearLayout card = Ui.card(this);
         TextView title = Ui.text(this, "📄 Отчёты «Сетевого города»", 16, Ui.TEXT, true);
         card.addView(title);

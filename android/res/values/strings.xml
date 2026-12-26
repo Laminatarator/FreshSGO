@@ -9,4 +9,5 @@
     <string name="server_hint">Сервер</string>
     <string name="btn_login">Войти</string>
     <string name="btn_choose_school">Выбрать</string>
+    <string name="widget_description">FreshSGO: урок, перемена и среднее за неделю</string>
 </resources>

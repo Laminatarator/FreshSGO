@@ -120,13 +120,11 @@ public class ProfileActivity extends Activity {
         addRow("ID пользователя", String.valueOf(Store.getLong(this, "userId", 0)), false);
 
         final boolean parentRole = UserRole.isParent(this);
-        addActionRow("Статистика класса", "диаграммы", v -> startActivity(new Intent(this, ClassStatsActivity.class)));
         if (!parentRole) {
             visibilityValue = addActionRow("Кто видит мои оценки", "…", v -> chooseVisibility());
         }
 
         autoUpdateValue = addActionRow("Автообновление", autoUpdateLabel(), v -> toggleAutoUpdate());
-        addActionRow("Проверить обновления", "сейчас", v -> VersionCheck.check(this));
         // Токен для сервера друзей берём здесь, а не на старте приложения:
         // за пределы устройства он уходит только при работе с этой функцией.
         if (!parentRole) FriendAuth.ensure(this, this::loadVisibility);
@@ -141,10 +139,13 @@ public class ProfileActivity extends Activity {
         }
         TextView bugButton = bottomButton("Отчет об ошибке");
         bugButton.setOnClickListener(v -> BugReport.show(this));
+        TextView updateButton = bottomButton("Проверить обновления");
+        updateButton.setOnClickListener(v -> VersionCheck.check(this));
         LinearLayout bugBody = findViewById(R.id.profileBody);
         if (bugBody != null) {
             if (!parentRole) bugBody.addView(friendsButton);
             bugBody.addView(bugButton);
+            bugBody.addView(updateButton);
         }
 
         LinearLayout themeRow = new LinearLayout(this);

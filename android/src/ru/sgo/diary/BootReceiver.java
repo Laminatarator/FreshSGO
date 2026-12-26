@@ -12,5 +12,6 @@ public class BootReceiver extends BroadcastReceiver {
         if ("1".equals(Store.get(context, "notifEnabled", "1"))) {
             PollReceiver.scheduleNext(context);
         }
+        ScheduleWidgetProvider.updateAll(context);
     }
 }

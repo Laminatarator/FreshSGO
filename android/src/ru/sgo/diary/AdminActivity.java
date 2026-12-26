@@ -55,16 +55,38 @@ public class AdminActivity extends Activity {
                 final JSONObject stats = AdminApi.stats(token);
                 ui.post(() -> {
                     loading.setVisibility(View.GONE);
-                    render(stats);
+                    try {
+                        render(stats);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "admin render failed", t);
+                        showLoadError("Сервер вернул данные, но не удалось их отобразить.");
+                    }
                 });
             } catch (Exception e) {
                 Log.w(TAG, "admin stats failed", e);
                 ui.post(() -> {
                     loading.setVisibility(View.GONE);
-                    Toast.makeText(this, "Не удалось загрузить статистику", Toast.LENGTH_SHORT).show();
+                    showLoadError("Не удалось загрузить статистику. Проверьте соединение.");
                 });
             }
         }).start();
+    }
+
+    private void showLoadError(String message) {
+        content.removeAllViews();
+        LinearLayout card = Ui.card(this);
+        card.addView(Ui.text(this, "Админ-панель не загрузилась", 16, Ui.TEXT, true));
+        TextView hint = Ui.text(this, message, 12, Ui.SECONDARY, false);
+        hint.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 10));
+        card.addView(hint);
+        TextView retry = Ui.text(this, "Повторить", 14, ThemeManager.onAccent(this), true);
+        retry.setGravity(android.view.Gravity.CENTER);
+        retry.setBackground(Ui.round(this, ThemeManager.accent(this), 14));
+        int p = Ui.dp(this, 12);
+        retry.setPadding(p, p, p, p);
+        retry.setOnClickListener(v -> load());
+        card.addView(retry);
+        content.addView(card);
     }
 
     private void render(JSONObject stats) {
@@ -83,6 +105,10 @@ public class AdminActivity extends Activity {
         TextView todayView = Ui.text(this, "Сегодня новых: " + today, 13, 0xFF5C4A00, true);
         todayView.setPadding(0, Ui.dp(this, 10), 0, 0);
         card.addView(todayView);
+        TextView retention = Ui.text(this, "Пользователи без активности 14+ дней удаляются автоматически.",
+                11, Ui.SECONDARY, false);
+        retention.setPadding(0, Ui.dp(this, 6), 0, 0);
+        card.addView(retention);
         content.addView(card);
         JSONObject apiKeys = stats.optJSONObject("apiKeys");
         if (apiKeys != null) {

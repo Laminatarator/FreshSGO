@@ -36,6 +36,7 @@ public final class ThemeManager {
 
     public static void set(Context c, int i) {
         Store.setInt(c, "theme", Math.max(0, Math.min(NAMES.length - 1, i)));
+        ScheduleWidgetProvider.updateAll(c);
     }
 
     public static int accent(Context c) {
