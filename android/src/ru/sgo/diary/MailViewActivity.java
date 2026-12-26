@@ -188,8 +188,25 @@ public class MailViewActivity extends Activity {
             web.getSettings().setAllowContentAccess(false);
             web.getSettings().setUseWideViewPort(true);
             web.getSettings().setLoadWithOverviewMode(true);
-            web.setBackgroundColor(0xFFFFF9E8);
-            web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+            String reportHtml = html;
+            if (ThemeManager.isDark(this)) {
+                web.setBackgroundColor(ThemeManager.bg(this));
+                reportHtml = "<style>"
+                        + "html,body{background:#0D131B !important;color:#F1F4FA !important;}"
+                        + "a{color:#A9C6F5 !important;}"
+                        + "table,td,th{border-color:#38485C !important;}"
+                        + "</style>" + html;
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    try {
+                        web.getSettings().setForceDark(
+                                android.webkit.WebSettings.FORCE_DARK_ON);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            } else {
+                web.setBackgroundColor(0xFFFFF9E8);
+            }
+            web.loadDataWithBaseURL(null, reportHtml, "text/html", "utf-8", null);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             web.setLayoutParams(lp);

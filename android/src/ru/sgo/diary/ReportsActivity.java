@@ -249,7 +249,7 @@ public class ReportsActivity extends Activity {
         for (int i = 0; i < checked.length; i++) {
             checked[i] = true;
         }
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+        android.app.AlertDialog dialog = Ui.alert(this)
                 .setTitle("Какие отчёты скачать")
                 .setMultiChoiceItems(titles, checked,
                         (d, which, isChecked) -> checked[which] = isChecked)
@@ -328,7 +328,7 @@ public class ReportsActivity extends Activity {
     }
 
     private void confirmClear() {
-        new android.app.AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Очистить старые PDF?")
                 .setMessage("Будут удалены все PDF из «Загрузки / FreshSGO», "
                         + "скачанные ранее. При необходимости их можно скачать снова.")

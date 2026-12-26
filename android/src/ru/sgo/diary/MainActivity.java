@@ -581,7 +581,7 @@ public class MainActivity extends Activity {
         }
         items.add("Выйти из аккаунта");
         final String[] arr = items.toArray(new String[0]);
-        new AlertDialog.Builder(this).setItems(arr, (d, which) -> {
+        Ui.alert(this).setItems(arr, (d, which) -> {
             String action = arr[which];
             if (action.equals("Обновить")) {
                 refreshAll(true);
@@ -638,7 +638,7 @@ public class MainActivity extends Activity {
         }
     }
     private void confirmLogout() {
-        new AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Выйти из аккаунта?")
                 .setMessage("Придётся снова ввести логин и пароль.")
                 .setPositiveButton("Выйти", (d, w) -> {
@@ -709,7 +709,7 @@ public class MainActivity extends Activity {
             String c = clean(s, "className");
             names[i] = c.isEmpty() ? n : n + " · " + c;
         }
-        new AlertDialog.Builder(this).setTitle("Выберите ученика").setItems(names, (d, which) -> {
+        Ui.alert(this).setTitle("Выберите ученика").setItems(names, (d, which) -> {
             JSONObject s = students.optJSONObject(which);
             if (s == null) {
                 return;
@@ -1995,7 +1995,7 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = Ui.alert(this)
                 .setView(scroll)
                 .setPositiveButton("Закрыть", null)
                 .show();
@@ -2373,7 +2373,7 @@ public class MainActivity extends Activity {
                         ids[i] = f == null ? 0 : f.optLong("id", f.optLong("attachmentId", 0));
                         links[i] = f == null ? "" : clean(f, "link");
                     }
-                    new AlertDialog.Builder(this)
+                    Ui.alert(this)
                             .setTitle("Вложения")
                             .setItems(names, (d, which) -> {
                                 if (ids[which] > 0) {
@@ -2425,7 +2425,7 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
-        new AlertDialog.Builder(this).setView(scroll).setPositiveButton("Закрыть", null).show();
+        Ui.alert(this).setView(scroll).setPositiveButton("Закрыть", null).show();
     }
 
     // ─────────────── служебное ───────────────

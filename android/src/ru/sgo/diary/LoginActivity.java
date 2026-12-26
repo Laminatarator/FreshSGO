@@ -94,10 +94,10 @@ public class LoginActivity extends Activity {
     private void updateSchoolView() {
         if (schoolName.isEmpty()) {
             schoolView.setText("Школа не выбрана");
-            schoolView.setTextColor(0xFF6C7A90);
+            schoolView.setTextColor(ThemeManager.adaptTextColor(this, 0xFF6C7A90));
         } else {
             schoolView.setText(schoolName);
-            schoolView.setTextColor(0xFF16202E);
+            schoolView.setTextColor(ThemeManager.adaptTextColor(this, 0xFF16202E));
         }
     }
 
@@ -127,7 +127,7 @@ public class LoginActivity extends Activity {
         box.setPadding(pad, pad / 2, pad, 0);
         box.addView(input);
 
-        new AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Поиск школы")
                 .setView(box)
                 .setPositiveButton("Найти", (d, w) -> searchSchools(input.getText().toString().trim()))
@@ -171,7 +171,7 @@ public class LoginActivity extends Activity {
             String full = o.optString("name", "");
             names[i] = full.isEmpty() || full.equals(name) ? name : name + "  ·  " + full;
         }
-        new AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Выберите школу")
                 .setItems(names, (d, which) -> {
                     JSONObject o = list.get(which);

@@ -17,10 +17,15 @@ public class ProgressDialogHelper {
 
     public void show() {
         try {
-            dialog = new ProgressDialog(context);
+            dialog = ThemeManager.isDark(context)
+                    ? new ProgressDialog(context, android.R.style.Theme_Material_Dialog_Alert)
+                    : new ProgressDialog(context);
             dialog.setMessage(message);
             dialog.setCancelable(false);
             dialog.show();
+            if (ThemeManager.isDark(context) && dialog.getWindow() != null) {
+                ThemeManager.tintView(dialog.getWindow().getDecorView());
+            }
         } catch (Exception ignored) {
         }
     }

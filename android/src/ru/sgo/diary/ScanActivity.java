@@ -122,7 +122,7 @@ public class ScanActivity extends Activity implements SurfaceHolder.Callback, Ca
         LinearLayout box = new LinearLayout(this);
         box.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 18), 0);
         box.addView(input);
-        new AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Введите ID")
                 .setView(box)
                 .setPositiveButton("Добавить", (d, w) -> deliver(Qr.parse(input.getText().toString())))

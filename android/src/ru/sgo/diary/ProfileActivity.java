@@ -327,7 +327,7 @@ public class ProfileActivity extends Activity {
                 checked = i;
             }
         }
-        new AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Кто видит мои оценки")
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     d.dismiss();
@@ -412,7 +412,7 @@ public class ProfileActivity extends Activity {
         int pad = Ui.dp(this, 18);
         box.setPadding(pad, Ui.dp(this, 6), pad, 0);
         box.addView(input);
-        new AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Ввод пароля")
                 .setView(box)
                 .setPositiveButton("ОК", (d, w) -> {

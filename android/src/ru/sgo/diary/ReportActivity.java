@@ -504,7 +504,7 @@ public class ReportActivity extends Activity {
         }
         sb.append("Вес оценки: ").append(rec.weight == Math.rint(rec.weight)
                 ? String.valueOf((int) rec.weight) : String.valueOf(rec.weight));
-        new AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Оценка " + rec.mark)
                 .setMessage(sb.toString())
                 .setPositiveButton("Закрыть", null)

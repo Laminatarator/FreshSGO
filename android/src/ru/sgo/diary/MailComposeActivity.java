@@ -343,6 +343,9 @@ public class MailComposeActivity extends Activity {
 
         dialog.setContentView(root);
         dialog.show();
+        if (ThemeManager.isDark(this) && dialog.getWindow() != null) {
+            ThemeManager.tintView(dialog.getWindow().getDecorView());
+        }
         Window w = dialog.getWindow();
         if (w != null) {
             int height = (int) (getResources().getDisplayMetrics().heightPixels * 0.82f);

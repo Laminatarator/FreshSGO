@@ -6,10 +6,12 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.graphics.PorterDuff;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -55,6 +57,14 @@ public final class ThemeManager {
 
     public static int dividerColor(Context c) {
         return isDark(c) ? 0xFF2B394B : 0xFFE4DCC6;
+    }
+
+    public static int fieldBackgroundColor(Context c) {
+        return isDark(c) ? 0xFF101823 : 0xFFFFFDF4;
+    }
+
+    public static int fieldBorderColor(Context c) {
+        return isDark(c) ? 0xFF3A4D64 : 0xFFE4DCC6;
     }
 
     public static void set(Context c, int i) {
@@ -165,9 +175,14 @@ public final class ThemeManager {
                         ((GradientDrawable) background).getColor();
                 if (colors != null) {
                     int original = colors.getDefaultColor();
-                    int mapped = adaptBackgroundColor(c, original);
-                    if (mapped != original) {
-                        background.setColorFilter(mapped, PorterDuff.Mode.SRC_IN);
+                    if (original == 0xFFFFFDF4) {
+                        view.setBackground(Ui.roundStroke(c, fieldBackgroundColor(c), 12,
+                                fieldBorderColor(c)));
+                    } else {
+                        int mapped = adaptBackgroundColor(c, original);
+                        if (mapped != original) {
+                            background.setColorFilter(mapped, PorterDuff.Mode.SRC_IN);
+                        }
                     }
                 }
             } catch (Throwable ignored) {
@@ -177,6 +192,37 @@ public final class ThemeManager {
             int mapped = adaptBackgroundColor(c, original);
             if (mapped != original) {
                 ((ColorDrawable) background).setColor(mapped);
+            }
+        }
+        // XML-кнопки используют StateListDrawable: его нельзя перекрасить colorFilter'ом.
+        // В тёмной теме заменяем такой фон на акцентную GradientDrawable-кнопку.
+        if (view instanceof Button && "sgo_button".equals(view.getTag())
+                && background instanceof StateListDrawable) {
+            ((Button) view).setBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(ACCENT[NAMES.length - 1]));
+            GradientDrawable button = new GradientDrawable();
+            button.setColor(ACCENT[NAMES.length - 1]);
+            button.setCornerRadius(Ui.dp(c, 14));
+            view.setBackground(button);
+        }
+
+        if (view instanceof EditText) {
+            // В тёмной теме поля ввода должны иметь собственную подложку и рамку,
+            // иначе они сливаются с карточкой входа.
+            Drawable fieldDrawable = view.getBackground();
+            boolean alreadyField = false;
+            if (fieldDrawable instanceof GradientDrawable) {
+                try {
+                    android.content.res.ColorStateList fieldColors =
+                            ((GradientDrawable) fieldDrawable).getColor();
+                    alreadyField = fieldColors != null
+                            && fieldColors.getDefaultColor() == fieldBackgroundColor(c);
+                } catch (Throwable ignored) {
+                }
+            }
+            if (!alreadyField) {
+                view.setBackground(Ui.roundStroke(c, fieldBackgroundColor(c), 12,
+                        fieldBorderColor(c)));
             }
         }
 

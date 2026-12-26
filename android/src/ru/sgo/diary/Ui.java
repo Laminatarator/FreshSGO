@@ -1,6 +1,8 @@
 package ru.sgo.diary;
 
 import android.content.Context;
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -24,6 +26,41 @@ public final class Ui {
     public static final int LINK = 0xFF1565C0;
 
     private Ui() {
+    }
+
+    /** Диалог в теме приложения: в тёмной теме получает тёмную системную подложку. */
+    public static AlertDialog.Builder alert(Activity activity) {
+        return new ThemedAlertBuilder(activity);
+    }
+
+    private static final class ThemedAlertBuilder extends AlertDialog.Builder {
+        private final boolean dark;
+
+        ThemedAlertBuilder(Activity activity) {
+            super(ThemeManager.isDark(activity)
+                    ? new android.view.ContextThemeWrapper(activity, android.R.style.Theme_Material_Dialog_Alert)
+                    : activity);
+            dark = ThemeManager.isDark(activity);
+        }
+
+        @Override
+        public AlertDialog show() {
+            AlertDialog dialog = super.show();
+            if (dark && dialog.getWindow() != null) {
+                ThemeManager.tintView(dialog.getWindow().getDecorView());
+            }
+            return dialog;
+        }
+
+        @Override
+        public AlertDialog create() {
+            AlertDialog dialog = super.create();
+            if (dark && dialog.getWindow() != null) {
+                final View decor = dialog.getWindow().getDecorView();
+                decor.post(() -> ThemeManager.tintView(decor));
+            }
+            return dialog;
+        }
     }
 
     /** Пружинистый отклик на нажатие для кнопок ToBe и AI-чата. */
@@ -276,7 +313,7 @@ public final class Ui {
 
     public static void enableLinks(TextView t) {
         t.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
-        t.setLinkTextColor(LINK);
+        t.setLinkTextColor(ThemeManager.adaptTextColor(t.getContext(), LINK));
     }
     public static String stripHtml(String s) {
         if (s == null) {

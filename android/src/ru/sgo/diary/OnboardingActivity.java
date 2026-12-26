@@ -165,14 +165,14 @@ public class OnboardingActivity extends Activity {
             String full = o.optString("name", "");
             names[i] = full.isEmpty() ? shortName : full;
         }
-        new AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Выберите школу")
                 .setItems(names, (d, which) -> {
                     JSONObject o = list.get(which);
                     schoolId = o.optInt("id", 0);
                     schoolName = o.optString("shortName", o.optString("name", ""));
                     schoolView.setText(schoolName);
-                    schoolView.setTextColor(Ui.TEXT);
+                    schoolView.setTextColor(ThemeManager.adaptTextColor(this, Ui.TEXT));
                 })
                 .setNegativeButton("Отмена", null)
                 .show();

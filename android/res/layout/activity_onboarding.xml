@@ -104,6 +104,7 @@
                     android:textSize="14sp" />
 
                 <Button
+android:tag="sgo_button"
                     android:id="@+id/onbSearch"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
@@ -159,6 +160,7 @@
                 android:textSize="15sp" />
 
             <Button
+android:tag="sgo_button"
                 android:id="@+id/onbStart"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"

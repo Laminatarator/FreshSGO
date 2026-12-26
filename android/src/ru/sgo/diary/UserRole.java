@@ -45,7 +45,7 @@ public final class UserRole {
         if (STUDENT.equals(current)) selected[0] = 0;
         if (PARENT.equals(current)) selected[0] = 1;
 
-        AlertDialog.Builder b = new AlertDialog.Builder(a)
+        AlertDialog.Builder b = Ui.alert(a)
                 .setTitle("Кто ты в FreshSGO?")
                 .setSingleChoiceItems(new String[]{"Ученик", "Родитель"}, selected[0],
                         (d, which) -> selected[0] = which)

@@ -19,7 +19,7 @@ public final class Help {
     }
 
     private static void show(Activity activity, final boolean tutorial) {
-        AlertDialog dialog = new AlertDialog.Builder(activity)
+        AlertDialog dialog = Ui.alert(activity)
                 .setTitle("FreshSGO — бета-версия")
                 .setMessage("Это бета-версия приложения: что-то может работать нестабильно.\n\n"
                         + "Если заметили ошибку — отправьте отчет: Профиль (тап по аватару) → "

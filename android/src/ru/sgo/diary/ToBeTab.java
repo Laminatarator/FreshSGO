@@ -338,7 +338,7 @@ public final class ToBeTab {
         final TextView pick = Ui.text(a, names[0], 13, Ui.TEXT, true);
         pick.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
         pick.setBackground(Ui.round(a, 0xFFF0EAD8, 12));
-        pick.setOnClickListener(v -> new AlertDialog.Builder(a)
+        pick.setOnClickListener(v -> Ui.alert(a)
                 .setTitle("Предмет")
                 .setSingleChoiceItems(names, chosen[0], (d, which) -> {
                     chosen[0] = which;
@@ -349,7 +349,7 @@ public final class ToBeTab {
                 .show());
         box.addView(pick);
 
-        final AlertDialog dlg = new AlertDialog.Builder(a)
+        final AlertDialog dlg = Ui.alert(a)
                 .setTitle("Новый долг")
                 .setView(box)
                 .setPositiveButton("Добавить", null)

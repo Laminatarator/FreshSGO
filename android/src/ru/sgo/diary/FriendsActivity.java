@@ -309,7 +309,7 @@ public class FriendsActivity extends Activity {
             Toast.makeText(this, "В демо-режиме друзей удалять нельзя", Toast.LENGTH_SHORT).show();
             return;
         }
-        new AlertDialog.Builder(this)
+        Ui.alert(this)
                 .setTitle("Удалить друга?")
                 .setMessage("Пользователь #" + id + " больше не будет в списке.")
                 .setPositiveButton("Удалить", (d, w) -> new Thread(() -> {

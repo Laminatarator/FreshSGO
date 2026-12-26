@@ -40,7 +40,7 @@ public final class BugReport {
         attach.setChecked(true);
         box.addView(attach);
 
-        android.app.AlertDialog dialog = new AlertDialog.Builder(activity)
+        android.app.AlertDialog dialog = Ui.alert(activity)
                 .setTitle("Отчет об ошибке")
                 .setMessage("Опишите проблему — отчёт уйдёт разработчику.")
                 .setView(box)
