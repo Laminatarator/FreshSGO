@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wideWeekendRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/widget_bg_yellow"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="0.9"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/wideAverageLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Средняя за неделю"
+            android:textColor="#1F1B0A"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/wideAverageValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="4,18"
+            android:textColor="#1F1B0A"
+            android:textSize="46sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wideAverageDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="21.12–27.12 · 9 оценок"
+            android:textColor="#1F1B0A"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.1"
+        android:layout_marginLeft="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/wideSpeech"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/widget_bubble"
+            android:gravity="center"
+            android:maxLines="3"
+            android:padding="7dp"
+            android:text="Приятного отдыха,\nДенис"
+            android:textColor="#1F1B0A"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/wideMascot"
+            android:layout_width="58dp"
+            android:layout_height="58dp"
+            android:layout_marginLeft="2dp"
+            android:contentDescription="@null" />
+    </LinearLayout>
+</LinearLayout>
