@@ -138,10 +138,11 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
     private static RemoteViews buildWide(Context context, WidgetState state) {
         int[] backgrounds = {
                 R.drawable.widget_bg_yellow, R.drawable.widget_bg_blue,
-                R.drawable.widget_bg_green, R.drawable.widget_bg_purple
+                R.drawable.widget_bg_green, R.drawable.widget_bg_purple,
+                R.drawable.widget_bg_dark
         };
         int background = backgrounds[ThemeManager.index(context)];
-        int foreground = ThemeManager.onAccent(context);
+        int foreground = ThemeManager.widgetForeground(context);
         int soft = (foreground & 0x00FFFFFF) | 0xCC000000;
         RemoteViews views;
         int clickId;
@@ -207,10 +208,11 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
     private static RemoteViews buildSquare(Context context, WidgetState state) {
         int[] backgrounds = {
                 R.drawable.widget_bg_yellow, R.drawable.widget_bg_blue,
-                R.drawable.widget_bg_green, R.drawable.widget_bg_purple
+                R.drawable.widget_bg_green, R.drawable.widget_bg_purple,
+                R.drawable.widget_bg_dark
         };
         int background = backgrounds[ThemeManager.index(context)];
-        int foreground = ThemeManager.onAccent(context);
+        int foreground = ThemeManager.widgetForeground(context);
         int soft = (foreground & 0x00FFFFFF) | 0xCC000000;
         RemoteViews views;
         int clickId;

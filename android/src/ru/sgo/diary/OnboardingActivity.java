@@ -95,13 +95,13 @@ public class OnboardingActivity extends Activity {
             final int index = i;
             TextView chip = Ui.text(this, "", 12, Ui.TEXT, false);
             chip.setGravity(Gravity.CENTER);
-            chip.setBackground(Ui.round(this, new int[]{0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0}[i], 20));
+            chip.setBackground(Ui.round(this, ThemeManager.swatch(i), 20));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36));
             lp.rightMargin = Ui.dp(this, 10);
             chip.setLayoutParams(lp);
             if (ThemeManager.index(this) == i) {
-                chip.setBackground(Ui.roundStroke(this, new int[]{0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0}[i],
-                        20, 0xFF1F1B0A));
+                chip.setBackground(Ui.roundStroke(this, ThemeManager.swatch(i), 20,
+                        i == ThemeManager.NAMES.length - 1 ? 0xFFFFFFFF : 0xFF1F1B0A));
             }
             chip.setOnClickListener(v -> {
                 ThemeManager.set(this, index);

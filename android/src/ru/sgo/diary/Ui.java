@@ -73,7 +73,7 @@ public final class Ui {
 
     public static GradientDrawable round(Context c, int color, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
+        d.setColor(ThemeManager.adaptBackgroundColor(c, color));
         d.setCornerRadius(dp(c, radiusDp));
         return d;
     }
@@ -85,7 +85,7 @@ public final class Ui {
     }
     public static GradientDrawable roundStroke(Context c, int color, float radiusDp, int strokeColor) {
         GradientDrawable d = round(c, color, radiusDp);
-        d.setStroke(dp(c, 1), strokeColor);
+        d.setStroke(dp(c, 1), ThemeManager.adaptBorderColor(c, strokeColor));
         return d;
     }
 
@@ -93,7 +93,7 @@ public final class Ui {
         TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(sp);
-        t.setTextColor(color);
+        t.setTextColor(ThemeManager.adaptTextColor(c, color));
         t.setLineSpacing(dp(c, 2), 1f);
         if (bold) {
             t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -112,7 +112,12 @@ public final class Ui {
     public static LinearLayout card(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackgroundResource(R.drawable.bg_card);
+        if (ThemeManager.isDark(c)) {
+            l.setBackground(roundStroke(c, ThemeManager.cardColor(c), 18,
+                    ThemeManager.dividerColor(c)));
+        } else {
+            l.setBackgroundResource(R.drawable.bg_card);
+        }
         int p = dp(c, 12);
         l.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

@@ -2,22 +2,26 @@ package ru.sgo.diary;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.PorterDuff;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 
 /** Цветовые темы приложения (акцентные) и их применение. */
 public final class ThemeManager {
 
-    public static final String[] NAMES = {"Жёлтая", "Синяя", "Зелёная", "Фиолетовая"};
-    private static final int[] ACCENT = {0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0};
-    private static final int[] ON_ACCENT = {0xFF1F1B0A, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
-    private static final int[] LIGHT = {0xFFFFF7DA, 0xFFE8F1FF, 0xFFE6F6EE, 0xFFF3E9FF};
-    private static final int[] DARK = {0xFFE0B000, 0xFF1C64C4, 0xFF1E8449, 0xFF7B3FBF};
-    private static final int[] BG = {0xFFFFF9E8, 0xFFF4F9FF, 0xFFF2FBF6, 0xFFFAF4FF};
+    public static final String[] NAMES = {"Жёлтая", "Синяя", "Зелёная", "Фиолетовая", "Тёмная"};
+    private static final int[] ACCENT = {0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0, 0xFFFFD60A};
+    private static final int[] ON_ACCENT = {0xFF1F1B0A, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF241D08};
+    private static final int[] LIGHT = {0xFFFFF7DA, 0xFFE8F1FF, 0xFFE6F6EE, 0xFFF3E9FF, 0xFF2B2A22};
+    private static final int[] DARK = {0xFFE0B000, 0xFF1C64C4, 0xFF1E8449, 0xFF7B3FBF, 0xFFC9A000};
+    private static final int[] BG = {0xFFFFF9E8, 0xFFF4F9FF, 0xFFF2FBF6, 0xFFFAF4FF, 0xFF111318};
+    private static final int[] SWATCH = {0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0, 0xFF1C1F27};
 
     public static final int GREEN = 0xFF00E676;
     public static final int RED = 0xFFFF1744;
@@ -32,6 +36,24 @@ public final class ThemeManager {
         }
         int i = Store.getInt(c, "theme", 1);
         return i < 0 || i >= NAMES.length ? 1 : i;
+    }
+
+    /** Отдельная тёмная тема — последняя в списке. */
+    public static boolean isDark(Context c) {
+        return index(c) == NAMES.length - 1;
+    }
+
+    /** Цвет кружка-переключателя темы (для тёмной темы — тёмный образец). */
+    public static int swatch(int index) {
+        return SWATCH[Math.max(0, Math.min(SWATCH.length - 1, index))];
+    }
+
+    public static int cardColor(Context c) {
+        return isDark(c) ? 0xFF1B1F27 : 0xFFFFFFFF;
+    }
+
+    public static int dividerColor(Context c) {
+        return isDark(c) ? 0xFF343A45 : 0xFFE4DCC6;
     }
 
     public static void set(Context c, int i) {
@@ -61,23 +83,31 @@ public final class ThemeManager {
     /** Максимально контрастная пара для главной кнопки: жёлтая — тёмный текст, остальные — тёмный акцент + белый. */
     public static int strongBg(Context c) {
         int i = index(c);
-        return i == 0 ? ACCENT[0] : DARK[i];
+        return i == 0 || i == NAMES.length - 1 ? ACCENT[i] : DARK[i];
     }
 
     public static int strongFg(Context c) {
-        return index(c) == 0 ? ON_ACCENT[0] : 0xFFFFFFFF;
+        int i = index(c);
+        return i == 0 || i == NAMES.length - 1 ? ON_ACCENT[i] : 0xFFFFFFFF;
+    }
+
+    /** Цвета текста на виджете: в тёмной теме фон тёмный, поэтому текст светлый. */
+    public static int widgetForeground(Context c) {
+        return isDark(c) ? 0xFFF2EFE7 : onAccent(c);
     }
 
     /** Применить тему ко всему экрану: статус-бар, фон, жёлтые элементы. */
     public static void applyWindow(Activity a) {
         try {
             a.getWindow().setStatusBarColor(accent(a));
+            a.getWindow().setNavigationBarColor(bg(a));
         } catch (Exception ignored) {
         }
     }
     public static void apply(Activity a) {
         try {
             a.getWindow().setStatusBarColor(accent(a));
+            a.getWindow().setNavigationBarColor(bg(a));
         } catch (Exception ignored) {
         }
         View content = a.findViewById(android.R.id.content);
@@ -97,6 +127,126 @@ public final class ThemeManager {
                 colorHeaderTexts((ViewGroup) header, onAccent(a));
             }
         }
+        if (isDark(a)) {
+            applyDark(a);
+        }
+    }
+
+    /** Перекрашивает экран для тёмной темы: фон, карточки и светлый текст. */
+    public static void applyDark(Activity a) {
+        if (!isDark(a)) {
+            return;
+        }
+        try {
+            a.getWindow().setStatusBarColor(accent(a));
+            a.getWindow().setNavigationBarColor(bg(a));
+        } catch (Exception ignored) {
+        }
+        View content = a.findViewById(android.R.id.content);
+        if (content == null) {
+            return;
+        }
+        if (content instanceof ViewGroup && ((ViewGroup) content).getChildCount() > 0) {
+            ((ViewGroup) content).getChildAt(0).setBackgroundColor(bg(a));
+        }
+        applyDarkTree(content);
+    }
+
+    private static void applyDarkTree(View view) {
+        if (view == null) {
+            return;
+        }
+        Context c = view.getContext();
+        Drawable background = view.getBackground();
+        if (background instanceof GradientDrawable) {
+            try {
+                android.content.res.ColorStateList colors =
+                        ((GradientDrawable) background).getColor();
+                if (colors != null) {
+                    int original = colors.getDefaultColor();
+                    int mapped = adaptBackgroundColor(c, original);
+                    if (mapped != original) {
+                        background.setColorFilter(mapped, PorterDuff.Mode.SRC_IN);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        } else if (background instanceof ColorDrawable) {
+            int original = ((ColorDrawable) background).getColor();
+            int mapped = adaptBackgroundColor(c, original);
+            if (mapped != original) {
+                ((ColorDrawable) background).setColor(mapped);
+            }
+        }
+
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            int original = text.getCurrentTextColor();
+            int mapped = adaptTextColor(c, original);
+            if (mapped != original) {
+                text.setTextColor(mapped);
+            }
+            if (view instanceof EditText) {
+                int hint = text.getCurrentHintTextColor();
+                int mappedHint = adaptTextColor(c, hint);
+                if (mappedHint != hint) {
+                    text.setHintTextColor(mappedHint);
+                }
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyDarkTree(group.getChildAt(i));
+            }
+        }
+    }
+
+    /** Делает тёмный текст светлым, сохраняя оттенок (red/green/link остаются различимыми). */
+    public static int adaptTextColor(Context c, int color) {
+        if (!isDark(c) || Color.alpha(color) == 0) {
+            return color;
+        }
+        if (color == ON_ACCENT[NAMES.length - 1]) {
+            return color; // контрастный текст на жёлтых кнопках и в шапке
+        }
+        int r = Color.red(color), g = Color.green(color), b = Color.blue(color);
+        float luminance = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+        if (luminance >= 150f) {
+            return color;
+        }
+        float factor = (218f - luminance) / (255f - luminance);
+        return Color.argb(Color.alpha(color),
+                Math.min(255, Math.round(r + (255 - r) * factor)),
+                Math.min(255, Math.round(g + (255 - g) * factor)),
+                Math.min(255, Math.round(b + (255 - b) * factor)));
+    }
+
+    /** Светлые нейтральные подложки в тёмной теме становятся тёмными карточками. */
+    public static int adaptBackgroundColor(Context c, int color) {
+        if (!isDark(c) || Color.alpha(color) != 255) {
+            return color;
+        }
+        int r = Color.red(color), g = Color.green(color), b = Color.blue(color);
+        float luminance = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+        if (luminance < 150f) {
+            return color;
+        }
+        float[] hsv = new float[3];
+        Color.RGBToHSV(r, g, b, hsv);
+        if (hsv[1] > 0.35f) {
+            return color; // яркий акцент (жёлтый, синий, зелёный, красный) сохраняем
+        }
+        return 0xFF1B1F27;
+    }
+
+    public static int adaptBorderColor(Context c, int color) {
+        if (!isDark(c) || Color.alpha(color) != 255) {
+            return color;
+        }
+        float[] hsv = new float[3];
+        Color.colorToHSV(color, hsv);
+        return hsv[2] > 0.75f && hsv[1] < 0.35f ? 0xFF343A45 : color;
     }
 
     private static void colorHeaderTexts(ViewGroup group, int color) {
@@ -117,6 +267,9 @@ public final class ThemeManager {
     public static void tintView(View v) {
         if (v != null) {
             tintTree(v, accent(v.getContext()), light(v.getContext()));
+            if (isDark(v.getContext())) {
+                applyDarkTree(v);
+            }
         }
     }
 

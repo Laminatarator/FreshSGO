@@ -152,18 +152,19 @@ public class ProfileActivity extends Activity {
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
         themeRow.setGravity(Gravity.CENTER_VERTICAL);
         themeRow.setPadding(0, Ui.dp(this, 16), 0, 0);
-        TextView themeLabel = Ui.text(this, "Цветовая тема", 12, Ui.SECONDARY, false);
+        TextView themeLabel = Ui.text(this, "Тема оформления", 12, Ui.SECONDARY, false);
         themeLabel.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         themeRow.addView(themeLabel);
-        int[] accents = {0xFFFFD60A, 0xFF2F80ED, 0xFF27AE60, 0xFF9B51E0};
-        for (int i = 0; i < accents.length; i++) {
+        for (int i = 0; i < ThemeManager.NAMES.length; i++) {
             final int idx = i;
             View dot = new View(this);
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26));
             dlp.leftMargin = Ui.dp(this, 8);
             dot.setLayoutParams(dlp);
             boolean selected = ThemeManager.index(this) == i;
-            dot.setBackground(Ui.roundStroke(this, accents[i], 13, selected ? 0xFF1F1B0A : 0x00000000));
+            int outline = selected ? (i == ThemeManager.NAMES.length - 1 ? 0xFFFFFFFF : 0xFF1F1B0A) : 0x00000000;
+            dot.setBackground(Ui.roundStroke(this, ThemeManager.swatch(i), 13, outline));
+            dot.setContentDescription(ThemeManager.NAMES[i] + (selected ? ", выбрана" : ""));
             dot.setOnClickListener(v -> {
                 ThemeManager.set(this, idx);
                 recreate();
