@@ -95,17 +95,17 @@ public class AdminActivity extends Activity {
         int today = stats.optInt("today", 0);
 
         LinearLayout card = Ui.card(this);
-        card.addView(Ui.text(this, "Уникальных аккаунтов СГО", 12, Ui.SECONDARY, true));
+        card.addView(Ui.text(this, "Активных пользователей", 12, Ui.SECONDARY, true));
         TextView number = Ui.text(this, String.valueOf(total), 40, Ui.TEXT, true);
         number.setPadding(0, Ui.dp(this, 4), 0, 0);
         card.addView(number);
-        TextView sub = Ui.text(this, "аккаунтов СГО, заходивших в FreshSGO", 12,
+        TextView sub = Ui.text(this, "с активностью за последние 14 дней", 12,
                 Ui.SECONDARY, false);
         card.addView(sub);
         TextView todayView = Ui.text(this, "Сегодня новых: " + today, 13, 0xFF5C4A00, true);
         todayView.setPadding(0, Ui.dp(this, 10), 0, 0);
         card.addView(todayView);
-        TextView retention = Ui.text(this, "Пользователи без активности 14+ дней удаляются автоматически.",
+        TextView retention = Ui.text(this, "Показаны только пользователи с активностью за последние 14 дней.",
                 11, Ui.SECONDARY, false);
         retention.setPadding(0, Ui.dp(this, 6), 0, 0);
         card.addView(retention);
