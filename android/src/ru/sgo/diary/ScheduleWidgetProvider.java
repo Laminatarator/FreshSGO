@@ -7,6 +7,8 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.os.SystemClock;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -34,9 +36,13 @@ import java.util.Set;
 public class ScheduleWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_TICK = "ru.sgo.diary.action.SCHEDULE_WIDGET_TICK";
     private static final long AVG_LOOKBACK_MILLIS = 70L * 24L * 3600L * 1000L;
+    private static final int MODE_LESSON = 0;
+    private static final int MODE_BREAK = 1;
+    private static final int MODE_AVERAGE = 2;
+    private static final int MODE_NO_SESSION = 3;
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
-        updateWidgets(context, manager, appWidgetIds);
+        updateWidgets(context, manager, appWidgetIds, false);
     }
 
     @Override
@@ -46,7 +52,7 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context context) {
-        cancel(context);
+        cancelIfEmpty(context);
     }
 
     @Override
@@ -65,8 +71,10 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
     /** Обновляет все экземпляры виджета на главном экране. */
     public static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, ScheduleWidgetProvider.class));
-        updateWidgets(context, manager, ids);
+        int[] wide = manager.getAppWidgetIds(new ComponentName(context, ScheduleWidgetProvider.class));
+        int[] square = manager.getAppWidgetIds(new ComponentName(context, ScheduleWidgetSquareProvider.class));
+        updateWidgets(context, manager, wide, false);
+        updateWidgets(context, manager, square, true);
     }
 
     public static void scheduleNext(Context context) {
@@ -74,16 +82,25 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
         scheduleAt(context, state.nextUpdateAt);
     }
 
-    private static void updateWidgets(Context context, AppWidgetManager manager, int[] ids) {
+    static void updateWidgets(Context context, AppWidgetManager manager, int[] ids, boolean square) {
         if (ids == null || ids.length == 0) {
             return;
         }
         WidgetState state = computeState(context);
-        RemoteViews views = build(context, state);
+        RemoteViews views = square ? buildSquare(context, state) : build(context, state);
         for (int id : ids) {
             manager.updateAppWidget(id, views);
         }
         scheduleAt(context, state.nextUpdateAt);
+    }
+
+    static void cancelIfEmpty(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] wide = manager.getAppWidgetIds(new ComponentName(context, ScheduleWidgetProvider.class));
+        int[] square = manager.getAppWidgetIds(new ComponentName(context, ScheduleWidgetSquareProvider.class));
+        if ((wide == null || wide.length == 0) && (square == null || square.length == 0)) {
+            cancel(context);
+        }
     }
 
     private static void scheduleAt(Context context, long when) {
@@ -133,7 +150,7 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
         views.setTextColor(R.id.widgetBigValue, foreground);
         views.setTextColor(R.id.widgetCountdown, foreground);
         views.setTextColor(R.id.widgetTitle, foreground);
-        views.setTextColor(R.id.widgetDetail, softForeground);
+        views.setTextColor(R.id.widgetDetail, 0xFF1F1B0A);
 
         views.setTextViewText(R.id.widgetEyebrow, state.eyebrow);
         views.setTextViewText(R.id.widgetSuffix, state.suffix);
@@ -163,6 +180,139 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
         return views;
     }
 
+    private static RemoteViews buildSquare(Context context, WidgetState state) {
+        int[] backgrounds = {
+                R.drawable.widget_bg_yellow, R.drawable.widget_bg_blue,
+                R.drawable.widget_bg_green, R.drawable.widget_bg_purple
+        };
+        int background = backgrounds[ThemeManager.index(context)];
+        int foreground = ThemeManager.onAccent(context);
+        int soft = (foreground & 0x00FFFFFF) | 0xCC000000;
+        RemoteViews views;
+        int clickId;
+        if (state.mode == MODE_LESSON) {
+            views = new RemoteViews(context.getPackageName(), R.layout.widget_square_lesson);
+            clickId = R.id.sqLessonRoot;
+            views.setInt(clickId, "setBackgroundResource", background);
+            views.setTextColor(R.id.sqLessonSubject, foreground);
+            views.setTextColor(R.id.sqLessonCountdown, foreground);
+            views.setTextViewText(R.id.sqLessonSubject, state.subject);
+            views.setTextViewText(R.id.sqLessonBubble, state.bubble);
+            views.setChronometerCountDown(R.id.sqLessonCountdown, true);
+            views.setChronometer(R.id.sqLessonCountdown,
+                    SystemClock.elapsedRealtime() + Math.max(1000L, state.lessonEndsIn), "%s", true);
+        } else if (state.mode == MODE_BREAK) {
+            views = new RemoteViews(context.getPackageName(), R.layout.widget_square_break);
+            clickId = R.id.sqBreakRoot;
+            views.setInt(clickId, "setBackgroundResource", background);
+            views.setTextColor(R.id.sqBreakGrade, foreground);
+            views.setTextColor(R.id.sqBreakSubject,
+                    ThemeManager.index(context) == 0 ? 0xFFC62828 : foreground);
+            views.setTextColor(R.id.sqBreakNextLabel, foreground);
+            views.setTextColor(R.id.sqBreakNextName, foreground);
+            views.setTextViewText(R.id.sqBreakGrade, state.grade.isEmpty() ? "—" : state.grade);
+            views.setTextViewText(R.id.sqBreakSubject, state.subject);
+            views.setTextViewText(R.id.sqBreakNextLabel,
+                    "Следующий урок" + (state.nextTime.isEmpty() ? "" : " в " + state.nextTime) + ":");
+            views.setTextViewText(R.id.sqBreakNextName, state.nextLesson);
+        } else {
+            views = new RemoteViews(context.getPackageName(), R.layout.widget_square_weekend);
+            clickId = R.id.sqWeekendRoot;
+            views.setInt(clickId, "setBackgroundResource", background);
+            views.setTextColor(R.id.sqAverageLabel, foreground);
+            views.setTextColor(R.id.sqAverageValue, foreground);
+            views.setTextColor(R.id.sqAverageDetail, soft);
+            boolean noSession = state.mode == MODE_NO_SESSION;
+            views.setTextViewText(R.id.sqSpeech,
+                    noSession ? "Привет!" : nonEmpty(state.greeting, "Приятного отдыха!"));
+            views.setTextViewText(R.id.sqAverageLabel,
+                    noSession ? "FreshSGO" : "Средняя за неделю");
+            views.setTextViewText(R.id.sqAverageValue, noSession ? "—" : state.bigValue);
+            String caption = state.detail == null ? "" : state.detail;
+            if (!noSession && state.nextLine != null && !state.nextLine.isEmpty()) {
+                caption = caption.isEmpty() ? state.nextLine : caption + " · " + state.nextLine;
+            }
+            views.setTextViewText(R.id.sqAverageDetail, caption);
+            Bitmap mascot = mascotBitmap(context);
+            if (mascot != null) {
+                views.setImageViewBitmap(R.id.sqMascot, mascot);
+            }
+        }
+
+        Intent open = new Intent(context, LoginActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        views.setOnClickPendingIntent(clickId, PendingIntent.getActivity(
+                context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        return views;
+    }
+
+    private static Bitmap mascotBitmap(Context context) {
+        try {
+            int size = Ui.dp(context, 84);
+            ToBeTab.MascotView mascot = new ToBeTab.MascotView(context);
+            int spec = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY);
+            mascot.measure(spec, spec);
+            mascot.layout(0, 0, size, size);
+            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            mascot.draw(new Canvas(bitmap));
+            return bitmap;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static String assignmentBubble(JSONArray grades, long meetingId, String room) {
+        LinkedHashSet<String> names = new LinkedHashSet<>();
+        for (int i = 0; i < grades.length(); i++) {
+            JSONObject a = grades.optJSONObject(i);
+            if (a == null || a.optLong("classmeetingId", 0) != meetingId) {
+                continue;
+            }
+            String name = a.optString("assignmentName", "").trim();
+            if (!name.isEmpty()) {
+                names.add(name);
+                if (names.size() >= 2) {
+                    break;
+                }
+            }
+        }
+        if (names.isEmpty()) {
+            return room == null || room.isEmpty() ? "Хорошего урока!" : "Кабинет " + room;
+        }
+        StringBuilder out = new StringBuilder();
+        for (String name : names) {
+            if (out.length() > 0) {
+                out.append(" · ");
+            }
+            out.append(name);
+        }
+        return out.toString();
+    }
+
+    private static String greetingFor(Context context, Lesson next) {
+        if (next != null) {
+            return "Скоро: " + nonEmpty(next.subject, "Урок") + " · " + clock(next.start);
+        }
+        String name = firstName(context);
+        return name.isEmpty() ? "Приятного отдыха!" : "Приятного отдыха,\n" + name;
+    }
+
+    private static String firstName(Context context) {
+        try {
+            String full = Store.get(context, "studentName", "").trim();
+            if (full.isEmpty() || "Ученик".equalsIgnoreCase(full)) {
+                return "";
+            }
+            String[] parts = full.split("\\s+");
+            if (parts.length >= 2) {
+                return parts[1];
+            }
+            return parts[0];
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     private static final class Lesson {
         long id;
         long start;
@@ -172,9 +322,16 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
     }
 
     private static final class WidgetState {
+        int mode = MODE_NO_SESSION;
         String eyebrow = "FRESHSGO";
         String suffix = "";
         String title = "FreshSGO";
+        String subject = "";
+        String bubble = "";
+        String grade = "";
+        String nextLesson = "";
+        String nextTime = "";
+        String greeting = "";
         String bigValue = "—";
         String detail = "";
         String nextLine = "";
@@ -216,10 +373,12 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
         }
 
         if (current != null) {
+            state.mode = MODE_LESSON;
             int number = lessons.indexOf(current) + 1;
             state.eyebrow = "УРОК " + number + " ИЗ " + lessons.size();
             state.suffix = "до перемены";
-            state.title = nonEmpty(current.subject, "Урок");
+            state.subject = nonEmpty(current.subject, "Урок");
+            state.title = state.subject;
             state.chronometer = true;
             state.lessonEndsIn = Math.max(1000L, current.end - now);
             StringBuilder detail = new StringBuilder()
@@ -229,20 +388,28 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
             }
             int progress = progressPercent(current.start, current.end, now);
             state.detail = progressDots(progress) + " " + progress + "%\n" + detail;
+            state.bubble = assignmentBubble(grades, current.id, current.room)
+                    + "\n" + progressDots(progress) + " " + progress + "%";
             state.nextLine = "";
             state.nextUpdateAt = current.end + 1000L;
         } else if (previous != null && next != null && now < next.start) {
+            state.mode = MODE_BREAK;
             state.eyebrow = "ПЕРЕМЕНА";
             state.suffix = "до урока";
-            state.title = nonEmpty(previous.subject, "Урок") + " · " + lessonGrade(grades, previous.id);
+            state.subject = nonEmpty(previous.subject, "Урок");
+            state.grade = lessonGrade(grades, previous.id);
+            state.title = state.subject + " · " + state.grade;
+            state.nextLesson = nonEmpty(next.subject, "Урок");
+            state.nextTime = clock(next.start);
             state.chronometer = true;
             state.lessonEndsIn = Math.max(1000L, next.start - now);
             int progress = progressPercent(previous.end, next.start, now);
             state.detail = progressDots(progress) + " " + progress + "%\nСледующий: "
-                    + nonEmpty(next.subject, "Урок") + " · " + clock(next.start);
+                    + state.nextLesson + " · " + state.nextTime;
             state.nextLine = "";
             state.nextUpdateAt = next.start + 1000L;
         } else {
+            state.mode = MODE_AVERAGE;
             WeekAverage avg = weeklyAverage(grades, nowCal);
             state.eyebrow = "СРЕДНЕЕ ЗА НЕДЕЛЮ";
             state.suffix = "с весом";
@@ -264,6 +431,7 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
                 state.nextLine = (dow == Calendar.SATURDAY || dow == Calendar.SUNDAY)
                         ? "Выходной" : "Сегодня уроков нет";
             }
+            state.greeting = greetingFor(context, next);
             state.nextUpdateAt = nextMidnight(now);
         }
         return state;

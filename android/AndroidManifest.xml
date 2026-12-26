@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ru.sgo.diary"
-    android:versionCode="85"
-    android:versionName="3.63">
+    android:versionCode="86"
+    android:versionName="3.64">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -135,6 +135,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/schedule_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ScheduleWidgetSquareProvider"
+            android:exported="true"
+            android:label="FreshSGO · Квадратный">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/square_schedule_widget_info" />
         </receiver>
     </application>
 </manifest>
