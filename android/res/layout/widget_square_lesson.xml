@@ -4,9 +4,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:gravity="center_horizontal"
+    android:gravity="center"
     android:background="@drawable/widget_bg_yellow"
-    android:padding="10dp">
+    android:padding="12dp">
 
     <TextView
         android:id="@+id/sqLessonSubject"
@@ -17,30 +17,30 @@
         android:maxLines="2"
         android:text="Урок"
         android:textColor="#1F1B0A"
-        android:textSize="15sp"
+        android:textSize="20sp"
         android:textStyle="bold" />
 
     <Chronometer
         android:id="@+id/sqLessonCountdown"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
+        android:layout_marginTop="2dp"
         android:text="00:00"
         android:textColor="#1F1B0A"
-        android:textSize="40sp"
+        android:textSize="54sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/sqLessonBubble"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="8dp"
         android:background="@drawable/widget_bubble"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="4"
-        android:padding="6dp"
+        android:padding="8dp"
         android:text="Задание"
         android:textColor="#1F1B0A"
-        android:textSize="10sp" />
+        android:textSize="14sp" />
 </LinearLayout>

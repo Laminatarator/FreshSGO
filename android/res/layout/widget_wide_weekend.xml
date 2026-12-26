@@ -6,7 +6,7 @@
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:background="@drawable/widget_bg_yellow"
-    android:padding="12dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -22,7 +22,7 @@
             android:gravity="center"
             android:text="Средняя за неделю"
             android:textColor="#1F1B0A"
-            android:textSize="12sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/wideAverageValue"
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:text="4,18"
             android:textColor="#1F1B0A"
-            android:textSize="46sp"
+            android:textSize="62sp"
             android:textStyle="bold" />
 
         <TextView
@@ -42,7 +42,7 @@
             android:maxLines="2"
             android:text="21.12–27.12 · 9 оценок"
             android:textColor="#1F1B0A"
-            android:textSize="10sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -61,16 +61,16 @@
             android:background="@drawable/widget_bubble"
             android:gravity="center"
             android:maxLines="3"
-            android:padding="7dp"
+            android:padding="9dp"
             android:text="Приятного отдыха,\nДенис"
             android:textColor="#1F1B0A"
-            android:textSize="11sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/wideMascot"
-            android:layout_width="58dp"
-            android:layout_height="58dp"
+            android:layout_width="82dp"
+            android:layout_height="82dp"
             android:layout_marginLeft="2dp"
             android:contentDescription="@null" />
     </LinearLayout>
